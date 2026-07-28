@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test 3 Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f2efe6;
+    --card:#fbfaf5;
+    --ink:#20241f;
+    --ink-soft:#565a4f;
+    --rule:#c9c4b2;
+    --rule-strong:#c9c4b2;
+    --navy:#233248;
+    --navy-soft:#4c5c74;
+    --on-navy:#f2efe6;
+    --amber:#b8842c;
+    --amber-bg:#f6e7ce;
+    --coral:#a4402f;
+    --coral-bg:#f5ddd6;
+    --green:#3f6b4a;
+    --green-bg:#dde9de;
+    --line-tint: rgba(35,50,72,0.045);
+    --shadow: 0 1px 0 rgba(32,36,31,0.06), 0 8px 20px -12px rgba(32,36,31,0.35);
+  }
+  body.dark{
+    --paper:#1a1a1c;
+    --card:#232326;
+    --ink:#e7e6e4;
+    --ink-soft:#a3a2a0;
+    --rule:#3a3a3d;
+    --rule-strong:#59595f;
+    --navy:#a8c2e8;
+    --navy-soft:#87a2cc;
+    --on-navy:#16202f;
+    --amber:#7fa8dd;
+    --amber-bg:#1f2a3d;
+    --coral:#e2917e;
+    --coral-bg:#3a2a26;
+    --green:#89c297;
+    --green-bg:#1f2e21;
+    --line-tint: rgba(168,194,232,0.05);
+    --shadow: 0 1px 0 rgba(0,0,0,0.4), 0 8px 22px -12px rgba(0,0,0,0.6);
+  }
+
+  /* ---- Source-mode accent colors ----
+     --navy / --navy-soft / --on-navy act as the app's primary accent
+     throughout the UI (headers, active buttons, card front border, etc).
+     --amber / --amber-soft color the flashcard's back face, so we theme
+     both per source mode. */
+  body[data-mode="pdf"]{
+    --navy:#b8631d;
+    --navy-soft:#d68f4f;
+    --on-navy:#fffaf0;
+    --amber:#dd9a4a;
+    --amber-bg:#f7e6cf;
+  }
+  body[data-mode="si"]{
+    --navy:#204d8c;
+    --navy-soft:#4c72a8;
+    --on-navy:#f2efe6;
+    --amber:#5a7fbd;
+    --amber-bg:#dde6f5;
+  }
+  body[data-mode="mix"]{
+    --navy:#3f6b4a;
+    --navy-soft:#5c8767;
+    --on-navy:#f2efe6;
+    --amber:#6f9a7a;
+    --amber-bg:#dde9de;
+  }
+  body.dark[data-mode="pdf"]{
+    --navy:#f0a35f;
+    --navy-soft:#e0935a;
+    --on-navy:#2a1806;
+    --amber:#f7c384;
+    --amber-bg:#3a2a12;
+  }
+  body.dark[data-mode="si"]{
+    --navy:#8fb4e8;
+    --navy-soft:#729bd0;
+    --on-navy:#16202f;
+    --amber:#a9c4ec;
+    --amber-bg:#1c2a3f;
+  }
+  body.dark[data-mode="mix"]{
+    --navy:#89c297;
+    --navy-soft:#6da87c;
+    --on-navy:#16202f;
+    --amber:#a3d1ae;
+    --amber-bg:#1f2e21;
+  }
+  *{box-sizing:border-box;}
+  body, .face, .cat-btn, .mode-btn, .flag-btn::before, .flag-btn svg,
+  .theme-toggle, .explain-btn, .ctrl-btn, .explain-sheet, .corrected-badge,
+  .ctrl-btn.secondary, .opt-btn, .switch-track, .switch-thumb{
+    transition:background-color .25s ease, border-color .25s ease, color .25s ease, stroke .25s ease, fill .25s ease;
+  }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      linear-gradient(var(--paper),var(--paper)),
+      repeating-linear-gradient(0deg, transparent, transparent 27px, var(--line-tint) 27px, var(--line-tint) 28px);
+    font-family:'Source Serif 4', Georgia, serif;
+    color:var(--ink);
+    padding:32px 16px 60px;
+    display:flex;
+    justify-content:center;
+  }
+  @keyframes fadeInCard{
+    from{ opacity:0; }
+    to{ opacity:1; }
+  }
+  @keyframes fadeInUp{
+    from{ opacity:0; transform:translateY(5px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .anim-in{ animation:fadeInCard .3s ease; }
+  .quiz-card.anim-in{ animation:fadeInUp .3s ease; }
+
+  @keyframes pushOutRight{
+    from{ transform:translateX(0); opacity:1; }
+    to{ transform:translateX(52px); opacity:0; }
+  }
+  @keyframes pushInLeft{
+    from{ transform:translateX(-52px); opacity:0; }
+    to{ transform:translateX(0); opacity:1; }
+  }
+  @keyframes pushOutLeft{
+    from{ transform:translateX(0); opacity:1; }
+    to{ transform:translateX(-52px); opacity:0; }
+  }
+  @keyframes pushInRight{
+    from{ transform:translateX(52px); opacity:0; }
+    to{ transform:translateX(0); opacity:1; }
+  }
+  @keyframes slideInTop{
+    from{ transform:translateY(-52px); opacity:0; }
+    to{ transform:translateY(0); opacity:1; }
+  }
+  .stage-push-out-right{ animation:pushOutRight .2s ease forwards; }
+  .stage-push-in-left{ animation:pushInLeft .22s ease; }
+  .stage-push-out-left{ animation:pushOutLeft .2s ease forwards; }
+  .stage-push-in-right{ animation:pushInRight .22s ease; }
+  .stage-slide-in-top{ animation:slideInTop .28s ease; }
+  .wrap{width:100%;max-width:640px;}
+  header{margin-bottom:20px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--navy-soft);
+    margin:0 0 6px;
+  }
+  h1{
+    font-size:26px;
+    font-weight:600;
+    margin:0 0 4px;
+    color:var(--navy);
+  }
+  .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+  }
+
+  .cats{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:20px 0 14px;
+  }
+  .cat-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    padding:6px 11px;
+    border-radius:3px;
+    border:1px solid var(--rule);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+    letter-spacing:0.02em;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .cat-btn:hover{border-color:var(--navy-soft);}
+  .cat-btn.active{
+    background:var(--navy);
+    border-color:var(--navy);
+    color:var(--on-navy);
+  }
+
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .toggle{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    user-select:none;
+  }
+  .toggle input{accent-color:var(--amber);width:14px;height:14px;cursor:pointer;}
+  .count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+
+  .stage{
+    perspective:1600px;
+    margin-bottom:18px;
+  }
+  .card{
+    position:relative;
+    width:100%;
+    min-height:280px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform .45s cubic-bezier(.4,.2,.2,1);
+  }
+  .card.flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-left:4px solid var(--navy);
+    border-radius:6px;
+    box-shadow:var(--shadow);
+    padding:26px 24px 22px;
+    display:flex;
+    flex-direction:column;
+  }
+  .face.back{
+    transform:rotateY(180deg);
+    border-left:4px solid var(--amber);
+  }
+  .face-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:14px;
+  }
+  .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--navy-soft);
+  }
+  .flag-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    padding:0;
+    line-height:0;
+    position:relative;
+    width:38px;
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .flag-btn::before{
+    content:'';
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:26px;
+    height:26px;
+    transform:translate(-50%,-50%) rotate(45deg);
+    border:1.5px solid var(--rule-strong);
+    border-radius:4px;
+    background:transparent;
+    transition:border-color .15s, background .15s, transform .15s;
+  }
+  .flag-btn.flagged::before{
+    border-color:var(--coral);
+    background:var(--coral-bg);
+  }
+  .flag-btn:hover::before{
+    border-color:var(--coral);
+    background:var(--coral-bg);
+    transform:translate(-50%,-50%) rotate(45deg) scale(1.08);
+  }
+  .flag-btn svg{position:relative;width:22px;height:22px;stroke:var(--rule-strong);fill:none;stroke-width:1.6;transition:stroke .15s,fill .15s;}
+  .flag-btn.flagged svg{stroke:var(--coral);fill:var(--coral-bg);}
+  .flag-btn:hover svg{stroke:var(--coral);}
+  .qa-text{
+    font-size:18px;
+    line-height:1.5;
+    color:var(--ink);
+  }
+  .face.front .qa-text{flex:1;overflow-y:auto;}
+  .face.back .qa-text{font-size:17px;}
+  .qa-scroll{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding-right:2px;
+    padding-bottom:38px;
+  }
+  .corrected-badge{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    background:var(--coral-bg);
+    color:var(--coral);
+    padding:3px 8px;
+    border-radius:3px;
+    margin-bottom:10px;
+  }
+  .orig-wrong{
+    color:var(--ink-soft);
+    text-decoration:line-through;
+    font-size:15px;
+    display:block;
+    margin-bottom:8px;
+  }
+  .hint{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:auto;
+    padding-top:10px;
+    opacity:.7;
+  }
+  .explain-btn{
+    position:absolute;
+    right:24px;
+    bottom:52px;
+    z-index:5;
+    font-family:'IBM Plex Mono',monospace;
+    background:var(--card);
+    border:1.5px solid var(--navy-soft);
+    color:var(--navy-soft);
+    cursor:pointer;
+    width:28px;
+    height:28px;
+    min-width:28px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:600;
+    box-shadow:var(--shadow);
+    transition:background .15s,color .15s,border-color .15s,transform .15s;
+  }
+  .explain-btn:hover{background:var(--navy-soft);color:var(--on-navy);transform:scale(1.07);}
+  .explain-btn.active{background:var(--navy);border-color:var(--navy);color:var(--on-navy);}
+  .explain-panel{
+    display:none;
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px dashed var(--rule);
+    font-size:13.5px;
+    line-height:1.55;
+  }
+  .explain-panel.open{display:block;}
+  .explain-why{color:var(--ink-soft);margin-bottom:10px;}
+  .explain-sheet{
+    background:var(--line-tint);
+    border-left:3px solid var(--navy-soft);
+    border-radius:3px;
+    padding:9px 12px;
+  }
+  .explain-sheet-ref{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--navy-soft);
+    margin-bottom:5px;
+  }
+  .explain-sheet-formula{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;
+    color:var(--navy);
+    margin-bottom:6px;
+    white-space:pre-wrap;
+  }
+  .explain-sheet-note{
+    color:var(--ink-soft);
+    font-size:13px;
+  }
+
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+  }
+  .ctrl-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    padding:9px 16px;
+    border-radius:4px;
+    border:1px solid var(--navy);
+    background:var(--navy);
+    color:var(--on-navy);
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  .ctrl-btn:hover{opacity:.85;}
+  .ctrl-btn.secondary{
+    background:var(--card);
+    color:var(--navy);
+  }
+  .ctrl-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  .empty{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ink-soft);
+    text-align:center;
+    padding:60px 20px;
+    border:1px dashed var(--rule);
+    border-radius:6px;
+  }
+
+  body.layout-mobile .card{min-height:320px;}
+  body.layout-mobile .qa-text{font-size:16px;}
+
+  .mode-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;justify-content:center;}
+  .mode-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;
+    padding:11px 26px;
+    min-width:110px;
+    border-radius:5px;
+    border:1px solid var(--rule);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .mode-btn.active{background:var(--navy);border-color:var(--navy);color:var(--on-navy);}
+
+  .source-tabs{display:flex;gap:6px;margin:4px 0 8px;}
+  .source-btn{
+    flex:1;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.03em;
+    padding:6px 8px;
+    border-radius:4px;
+    border:1px solid var(--rule);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .source-btn:hover{border-color:var(--navy-soft);}
+  .source-btn.active{background:var(--navy);border-color:var(--navy);color:var(--on-navy);}
+  .source-desc{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin:0 0 18px;
+  }
+
+  @media (max-width:480px){
+    .source-btn{font-size:9.5px;padding:6px 4px;}
+  }
+
+  .quiz-card{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-left:4px solid var(--navy);
+    border-radius:6px;
+    box-shadow:var(--shadow);
+    padding:24px 22px;
+    margin-bottom:16px;
+  }
+  .quiz-progress{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .quiz-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:12px;
+  }
+  .quiz-q{font-size:17px;line-height:1.5;margin-bottom:16px;}
+  .opt-btn{
+    display:block;
+    width:100%;
+    text-align:left;
+    font-family:'Source Serif 4',Georgia,serif;
+    font-size:15px;
+    line-height:1.4;
+    padding:11px 14px;
+    margin-bottom:8px;
+    border-radius:5px;
+    border:1px solid var(--rule);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .opt-btn:hover:not(:disabled){border-color:var(--navy-soft);}
+  .opt-btn:disabled{cursor:default;}
+  .opt-btn.correct{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+  .opt-btn.wrong{background:var(--coral-bg);border-color:var(--coral);color:var(--coral);}
+  .feedback{
+    font-size:14.5px;
+    line-height:1.5;
+    padding:12px 14px;
+    border-radius:5px;
+    margin:10px 0 4px;
+  }
+  .feedback.ok{background:var(--green-bg);color:var(--green);}
+  .feedback.bad{background:var(--coral-bg);color:var(--coral);}
+  .quiz-summary{text-align:center;padding:30px 10px;}
+  .quiz-summary .score{font-size:34px;font-weight:600;color:var(--navy);margin:6px 0;}
+
+  .theme-toggle{
+    position:fixed;
+    bottom:18px;
+    right:18px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:20px;
+    padding:7px 12px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    user-select:none;
+    z-index:100;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .theme-toggle .theme-icon{font-size:12px;line-height:1;}
+  .layout-toggle{
+    position:fixed;
+    bottom:58px;
+    right:18px;
+    display:flex;
+    gap:2px;
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:16px;
+    padding:2px;
+    box-shadow:var(--shadow);
+    z-index:100;
+  }
+  .layout-btn{
+    font-size:12px;
+    line-height:1;
+    padding:5px 7px;
+    border-radius:13px;
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:background-color .15s ease, color .15s ease;
+  }
+  .layout-btn.active{background:var(--navy);color:var(--on-navy);}
+  .switch-track{
+    width:34px;
+    height:18px;
+    border-radius:10px;
+    background:var(--rule);
+    position:relative;
+    transition:background .2s;
+    flex-shrink:0;
+  }
+  .switch-thumb{
+    position:absolute;
+    top:2px;
+    left:2px;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    background:var(--card);
+    box-shadow:0 1px 2px rgba(0,0,0,.35);
+    transition:transform .2s;
+  }
+  body.dark .switch-track{background:var(--navy);}
+  body.dark .switch-thumb{transform:translateX(16px);}
+
+  @media (max-width:480px){
+    .theme-toggle{bottom:12px;right:12px;padding:6px 10px;}
+    .layout-toggle{bottom:48px;right:12px;padding:2px;}
+    .layout-btn{font-size:11px;padding:4px 6px;}
+  }
+
+  /* ---- Start / disclaimer gate ---- */
+  .gate-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(20,22,18,0.32);
+    backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    padding:20px;
+  }
+  .gate-card{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-left:4px solid var(--coral);
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    max-width:420px;
+    width:100%;
+    padding:26px 24px 22px;
+    text-align:center;
+  }
+  .gate-card p{
+    font-family:'Source Serif 4',Georgia,serif;
+    font-size:15px;
+    line-height:1.6;
+    color:var(--ink);
+    margin:0 0 20px;
+  }
+  .gate-card .ctrl-btn{
+    width:100%;
+    padding:11px 16px;
+    font-size:13px;
+  }
+  body.gate-active .wrap,
+  body.gate-active .layout-toggle,
+  body.gate-active .theme-toggle,
+  body.gate-active .search-widget{
+    filter:blur(6px);
+    pointer-events:none;
+    user-select:none;
+  }
+  body.gate-active{overflow:hidden;}
+
+  /* ---- Search widget ---- */
+  .search-widget{
+    position:fixed;
+    top:18px;
+    right:18px;
+    z-index:100;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .search-box{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:20px;
+    padding:7px 12px;
+    box-shadow:var(--shadow);
+    width:190px;
+  }
+  .view-flagged-btn{
+    display:block;
+    width:190px;
+    margin-top:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    text-align:center;
+    padding:7px 12px;
+    border-radius:20px;
+    border:1px solid var(--rule);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .view-flagged-btn:hover{border-color:var(--navy-soft);color:var(--ink);}
+  .search-box .search-icon{font-size:12px;opacity:.7;flex-shrink:0;}
+  .search-box input{
+    flex:1;
+    min-width:0;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink);
+  }
+  .search-box input::placeholder{color:var(--ink-soft);}
+  .search-results{
+    position:absolute;
+    top:calc(100% + 8px);
+    right:0;
+    width:280px;
+    max-width:calc(100vw - 40px);
+    max-height:min(60vh, 480px);
+    overflow-y:auto;
+    display:none;
+    flex-direction:column;
+    gap:6px;
+    padding-right:2px;
+  }
+  .search-results.open{display:flex;}
+  .search-result{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-left:3px solid var(--navy);
+    border-radius:5px;
+    padding:9px 11px;
+    box-shadow:var(--shadow);
+  }
+  .search-result-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--navy-soft);
+    display:block;
+    margin-bottom:4px;
+  }
+  .search-result-q{
+    font-family:'Source Serif 4',Georgia,serif;
+    font-size:13px;
+    color:var(--ink);
+    line-height:1.4;
+    margin-bottom:8px;
+  }
+  .search-reveal-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    padding:4px 9px;
+    border-radius:3px;
+    border:1px solid var(--navy-soft);
+    background:transparent;
+    color:var(--navy-soft);
+    cursor:pointer;
+  }
+  .search-reveal-btn:hover{background:var(--navy-soft);color:var(--on-navy);}
+  .flagged-item-actions{align-items:center;}
+  .search-flag-icon{width:28px;height:28px;flex-shrink:0;}
+  .search-flag-icon::before{width:20px;height:20px;}
+  .search-flag-icon svg{width:16px;height:16px;}
+  .search-result-a{
+    margin-top:8px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    line-height:1.45;
+    display:none;
+    border-top:1px dashed var(--rule);
+    padding-top:8px;
+  }
+  .search-result-a.shown{display:block;}
+  .search-empty{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:var(--card);
+    border:1px dashed var(--rule);
+    border-radius:5px;
+    padding:10px 11px;
+  }
+  @media (max-width:480px){
+    .search-widget{top:12px;right:12px;}
+    .search-box{width:130px;padding:6px 10px;}
+    .view-flagged-btn{width:130px;padding:6px 10px;}
+    .search-results{width:calc(100vw - 24px);}
+  }
+
+  /* ---- Progress bar ---- */
+  .progress-track{
+    height:5px;
+    background:var(--rule);
+    border-radius:3px;
+    overflow:hidden;
+    margin:6px 0 16px;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:var(--navy);
+    border-radius:3px;
+    transition:width .25s ease;
+  }
+
+  /* ---- Flag tools row ---- */
+  .flag-tools{
+    display:flex;
+    gap:8px;
+    margin:0 0 14px;
+  }
+  .flag-tools-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    padding:7px 12px;
+    border-radius:4px;
+    border:1px solid var(--rule);
+    background:var(--card);
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .flag-tools-btn:hover{border-color:var(--navy-soft);color:var(--ink);}
+  .flag-tools-btn.danger:hover{border-color:var(--coral);color:var(--coral);}
+
+  /* ---- Modal (flagged list) ---- */
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(20,22,18,0.45);
+    display:none;
+    align-items:flex-start;
+    justify-content:center;
+    z-index:500;
+    padding:60px 16px;
+    overflow-y:auto;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-card{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    width:100%;
+    max-width:560px;
+    padding:20px 22px 24px;
+  }
+  .modal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--rule);
+  }
+  .modal-header h2{
+    font-family:'Source Serif 4',Georgia,serif;
+    font-size:18px;
+    margin:0;
+    color:var(--navy);
+    font-weight:600;
+  }
+  .modal-close-btn{
+    background:transparent;
+    border:none;
+    font-size:20px;
+    line-height:1;
+    color:var(--ink-soft);
+    cursor:pointer;
+    padding:2px 8px;
+  }
+  .modal-close-btn:hover{color:var(--ink);}
+  .modal-body{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    max-height:65vh;
+    overflow-y:auto;
+    padding-right:2px;
+  }
+  .flagged-item-actions{
+    display:flex;
+    gap:8px;
+    margin-top:8px;
+  }
+  .unflag-btn:hover{background:var(--coral);border-color:var(--coral);color:var(--on-navy);}
+  .modal-footer{
+    display:flex;
+    justify-content:center;
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px solid var(--rule);
+  }
+  .modal-footer .flag-tools-btn{padding:9px 18px;}
+  .modal-footer .flag-tools-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* ---- Touch devices: hover states shouldn't stick after tapping ---- */
+  @media (hover:none), (pointer:coarse){
+    .cat-btn:hover{border-color:var(--rule);}
+    .flag-btn:hover::before{
+      border-color:var(--rule-strong);
+      background:transparent;
+      transform:translate(-50%,-50%) rotate(45deg);
+    }
+    .flag-btn.flagged:hover::before{
+      border-color:var(--coral);
+      background:var(--coral-bg);
+      transform:translate(-50%,-50%) rotate(45deg);
+    }
+    .flag-btn:hover svg{stroke:var(--rule-strong);}
+    .flag-btn.flagged:hover svg{stroke:var(--coral);}
+    .explain-btn:hover{background:var(--card);color:var(--navy-soft);transform:none;}
+    .explain-btn.active:hover{background:var(--navy);color:var(--on-navy);}
+    .ctrl-btn:hover{opacity:1;}
+    .source-btn:hover{border-color:var(--rule);}
+    .source-btn.active:hover{border-color:var(--navy);}
+    .opt-btn:hover:not(:disabled){border-color:var(--rule);}
+    .search-reveal-btn:hover{background:transparent;color:var(--navy-soft);}
+    .flag-tools-btn:hover{border-color:var(--rule);color:var(--ink-soft);}
+    .flag-tools-btn.danger:hover{border-color:var(--rule);color:var(--ink-soft);}
+    .view-flagged-btn:hover{border-color:var(--rule);color:var(--ink-soft);}
+    .modal-close-btn:hover{color:var(--ink-soft);}
+    .unflag-btn:hover{background:transparent;border-color:var(--navy-soft);color:var(--navy-soft);}
+  }
+</style>
+</head>
+<body class="gate-active">
+<div class="gate-overlay" id="gateOverlay">
+  <div class="gate-card">
+    <p>Note: Not every question has been fact checked individually. Mistakes may be present, so always double check.</p>
+    <button class="ctrl-btn" id="gateConfirmBtn">Confirm</button>
+  </div>
+</div>
+
+<div class="search-widget" id="searchWidget">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search questions…" autocomplete="off">
+  </div>
+  <button class="view-flagged-btn" id="viewFlaggedBtn">★ View flagged (<span id="flaggedCountBadge">0</span>)</button>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<div class="modal-overlay" id="flaggedModalOverlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Flagged cards</h2>
+      <button class="modal-close-btn" id="flaggedModalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body" id="flaggedModalBody"></div>
+    <div class="modal-footer" id="modalFooter">
+      <button class="flag-tools-btn danger" id="resetFlagsBtn">Reset all flags</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Thermodynamics · Final review</p>
+    <h1 id="pageTitle">Test 3 Flashcards</h1>
+  </header>
+
+  <div class="source-tabs" id="sourceTabs">
+    <button class="source-btn active" id="srcPdf" data-src="pdf">PDF Concept Mode</button>
+    <button class="source-btn" id="srcSi" data-src="si">SI Concept Mode</button>
+    <button class="source-btn" id="srcMix" data-src="mix">Mix Mode</button>
+  </div>
+  <p class="source-desc" id="sourceDesc"></p>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" id="modeStudy">Flashcards</button>
+    <button class="mode-btn" id="modeQuiz">Multiple Choice Practice</button>
+    <button class="mode-btn" id="modeTest">Practice Exam</button>
+  </div>
+  <p class="sub" id="pageSub">Click the card to flip. Flag anything you want to revisit.</p>
+
+  <div class="cats" id="cats"></div>
+  <div class="cats" id="testCats" style="display:none;">
+    <button class="cat-btn active" id="testPractice">Practice</button>
+    <button class="cat-btn" id="testFlagged">★ Flagged</button>
+  </div>
+
+  <div id="studyView">
+    <div class="toolbar">
+      <label class="toggle">
+        <input type="checkbox" id="flagFilter">
+        show flagged only
+      </label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="studyProgressFill"></div></div>
+
+    <div class="stage" id="stage">
+      <div class="card" id="card">
+        <div class="face front">
+          <div class="face-top">
+            <span class="tag" id="tagFront">—</span>
+            <button class="flag-btn" id="flagFront" title="Flag this card">
+              <svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-3 4 3 4H6"/></svg>
+            </button>
+          </div>
+          <div class="qa-text" id="qText"></div>
+          <div class="hint">click to reveal answer</div>
+        </div>
+        <div class="face back">
+          <div class="face-top">
+            <span class="tag" id="tagBack">—</span>
+            <button class="flag-btn" id="flagBack" title="Flag this card">
+              <svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-3 4 3 4H6"/></svg>
+            </button>
+          </div>
+          <div class="qa-scroll" id="qaScroll">
+            <div class="qa-text" id="aText"></div>
+            <div class="explain-panel" id="explainPanel"></div>
+          </div>
+          <button class="explain-btn" id="explainBtn" title="Explain this answer">?</button>
+          <div class="hint">click to flip back</div>
+        </div>
+      </div>
+      <div class="empty" id="emptyState" style="display:none;">No cards match this filter yet — try unchecking "show flagged only" or picking another category.</div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn secondary" id="prevBtn">← Prev</button>
+      <button class="ctrl-btn secondary" id="shuffleBtn">Shuffle</button>
+      <button class="ctrl-btn" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <div id="quizView" style="display:none;">
+    <div class="quiz-progress" id="quizProgress"></div>
+    <div class="progress-track"><div class="progress-fill" id="quizProgressFill"></div></div>
+    <div id="quizBody"></div>
+    <div class="controls" id="quizControls">
+      <button class="ctrl-btn secondary" id="quizPrevBtn">← Prev</button>
+      <button class="ctrl-btn secondary" id="quizShuffleBtn">Shuffle</button>
+      <button class="ctrl-btn" id="quizNextBtn">Next →</button>
+    </div>
+  </div>
+
+  <div id="testView" style="display:none;">
+    <div class="quiz-progress" id="testProgress"></div>
+    <div class="progress-track"><div class="progress-fill" id="testProgressFill"></div></div>
+    <div id="testBody"></div>
+  </div>
+</div>
+
+<div class="layout-toggle" id="layoutToggle" title="Switch layout">
+  <button class="layout-btn" data-mode="desktop" type="button" title="Desktop layout" aria-label="Desktop layout">🖥</button>
+  <button class="layout-btn" data-mode="mobile" type="button" title="Mobile layout" aria-label="Mobile layout">📱</button>
+</div>
+
+<div class="theme-toggle" id="themeToggle" title="Toggle dark mode">
+  <span class="theme-icon">☀</span>
+  <span class="switch-track"><span class="switch-thumb"></span></span>
+  <span class="theme-icon">☾</span>
+</div>
+
+<script>
+const CARDS = [
+  {cat:'refrig', q:'For a refrigeration cycle, what must be true?', a:'Q_out(net) = W_in(net)', why:'This follows from the first law applied around the whole cycle: the compressor work input must show up as the difference between the heat rejected and the heat absorbed.', sheet:{ref:'Chapter 2, p.4', formula:'W_net,out = Q_net,in   (for a cycle)', note:'Since ΔU = 0 over a complete cycle, net work must equal net heat transfer — here the net work is the compressor input, and the net heat is Q_out minus Q_in.'}, d:[
+    {t:'Q_in(net) = W_in(net)', w:'This mixes up which reservoir balances with the work input — the compressor work adds onto Q_in on its way to becoming Q_out, it doesn\'t balance Q_in directly.'},
+    {t:'W_in(net) = COP × Q_in', w:'That\'s the COP definition rearranged, not the overall cycle energy balance.'},
+    {t:'Q_out(net) = Q_in(net)', w:'This assumes energy just passes through unchanged and ignores the compressor work that gets added into the cycle.'}
+  ]},
+  {cat:'general', q:'[T/F] The conversion of entropy applies to a car engine.', a:'F — entropy is generated (S_gen>0) in a real, irreversible car engine, not conserved.', sheet:{ref:'Chapter 7, p.13', formula:'S_gen = ΔS_total = ΔS_sys + ΔS_surr ≥ 0', note:'Entropy generation is never negative for any real, irreversible process — including a car engine — so entropy is generated, not conserved.'}},
+  {cat:'brayton', q:'Given the graph of an actual gas turbine cycle: When does compressor work happen?', a:'1-2a', why:'State 1 is the compressor inlet and 2a is the actual (irreversible) compressor exit, so work is done on the gas across exactly this leg.', sheet:{ref:'Chapter 5, p.8', formula:'General Compressor and Pump Eq.: Ṇ_cv = ṁ(h1 − h2)', note:'This steady-flow work equation applies across the compressor, from its inlet (state 1) to its actual exit (state 2a).'}, d:[
+    {t:'3-4a', w:'That\'s the turbine expansion leg, not the compressor — easy to swap the two work-producing/consuming legs.'},
+    {t:'2a-3', w:'That\'s the constant-pressure heat addition in the combustor, not a work process.'},
+    {t:'4a-1', w:'That\'s the heat-rejection leg back to the start of the cycle, not the compression stage.'}
+  ]},
+  {cat:'brayton', q:'Given the graph of an actual gas turbine cycle: When does turbine work happen?', a:'3-4a', why:'State 3 is the turbine inlet and 4a is the actual turbine exit, so this is where the turbine extracts work from the expanding gas.', sheet:{ref:'Chapter 5, p.8', formula:'General Turbine Eq.: Ṇ_out/ṁ = (h1 − h2) + (V1² − V2²)/2', note:'This steady-flow turbine equation applies from the turbine inlet (state 3) to its actual exit (state 4a).'}, d:[
+    {t:'1-2a', w:'That\'s the compressor stage, which consumes work rather than producing it.'},
+    {t:'2a-3', w:'That\'s the combustor\'s heat-addition process, not an expansion/work process.'},
+    {t:'4a-1', w:'That\'s the heat-rejection leg after the turbine, not the turbine expansion itself.'}
+  ]},
+  {cat:'brayton', q:'Given the graph of an actual gas turbine cycle: How do you find Q_out?', a:'h4a - h1', why:'Heat rejection happens as the gas cools from the actual turbine-exit state (4a) back down to the compressor-inlet state (1), so that enthalpy drop is Q_out.', sheet:{ref:'Chapter 5, p.8', formula:'0 = Q̇_cv/ṁ − Ṇ_cv/ṁ + (h1−h2) + (V1²−V2²)/2 + g(z1−z2)', note:'Applying the general steady-flow energy balance to the constant-pressure heat-rejection leg (no work) isolates Q_out as the enthalpy drop from the actual turbine exit (4a) back to the compressor inlet (1).'}, d:[
+    {t:'h3 - h4a', w:'That difference is the turbine work, not heat rejection.'},
+    {t:'h2a - h1', w:'That\'s the compressor work, which happens before the heat-rejection leg.'},
+    {t:'h1 - h4a', w:'The states are flipped — since h4a is greater than h1 here, this reverses the sign of the heat rejected.'}
+  ]},
+  {cat:'brayton', q:'Given the graph of an actual gas turbine cycle: How do you find Q_in?', a:'h3 - h2a', why:'Heat is added in the combustor between the actual compressor-exit state (2a) and the turbine-inlet state (3), so that enthalpy rise is Q_in.', sheet:{ref:'Chapter 5, p.8', formula:'0 = Q̇_cv/ṁ − Ṇ_cv/ṁ + (h1−h2) + (V1²−V2²)/2 + g(z1−z2)', note:'Applying the same general steady-flow energy balance to the combustor (no work) isolates Q_in as the enthalpy rise from the actual compressor exit (2a) to the turbine inlet (3).'}, d:[
+    {t:'h4a - h3', w:'That\'s the turbine work leg, not the combustor\'s heat addition.'},
+    {t:'h2a - h1', w:'That\'s the compressor work, not the heat added afterward in the combustor.'},
+    {t:'h3 - h1', w:'This skips the actual starting state for heat addition (state 2a, after compression) and uses the ambient inlet instead.'}
+  ]},
+  {cat:'carnot', q:'What is the process of 4-1 in the Carnot Cycle?', a:'Adiabatic Compression', why:'4-1 closes the cycle back to the starting state with no heat transfer, compressing the fluid isentropically.', sheet:{ref:'Chapter 9, p.14', formula:'Carnot cycle diagram: 4→1 Isentropic, 1→2 T_H=const (q_in), 2→3 Isentropic, 3→4 T_L=const (q_out)', note:'The formula sheet\'s Carnot P-v/T-s diagrams label 4-1 as one of the two isentropic legs, closing the cycle by adiabatically compressing back to state 1.'}, d:[
+    {t:'Isothermal Compression', w:'Mixes up which two legs are isothermal vs. adiabatic — 4-1 is one of the two reversible-adiabatic legs, not a heat-transfer leg.'},
+    {t:'Adiabatic Expansion', w:'Right process type, wrong direction — this leg compresses the working fluid, it doesn\'t expand it.'},
+    {t:'Isothermal Expansion', w:'Wrong on both counts: wrong heat-transfer type and wrong direction for this leg.'}
+  ]},
+  {cat:'carnot', q:'What is the process of 2-3 in the Carnot Cycle?', a:'Adiabatic Expansion', why:'Right after the isothermal heat-addition leg (1-2), the fluid expands with no heat transfer, making 2-3 the adiabatic (isentropic) expansion.', sheet:{ref:'Chapter 9, p.14', formula:'Carnot cycle diagram: 4→1 Isentropic, 1→2 T_H=const (q_in), 2→3 Isentropic, 3→4 T_L=const (q_out)', note:'The same diagram labels 2-3 as the other isentropic leg, expanding the fluid right after the isothermal heat-addition leg 1-2.'}, d:[
+    {t:'Isothermal Expansion', w:'Confuses this adiabatic leg with the isothermal heat-addition leg (1-2) that comes right before it.'},
+    {t:'Adiabatic Compression', w:'Right process type, wrong direction — this leg expands the working fluid.'},
+    {t:'Isothermal Compression', w:'Wrong on both counts: wrong heat-transfer type and wrong direction.'}
+  ]},
+  {cat:'carnot', q:'What is happening in 2-3 in the Carnot Cycle?', a:'ΔS = 0', why:'2-3 is a reversible, adiabatic leg, and entropy stays constant on any reversible adiabatic process.', sheet:{ref:'Chapter 7, p.10', formula:'Isentropic process: Δs = 0  or  s2 = s1  (kJ/kg·K)', note:'2-3 is one of the Carnot cycle\'s two reversible adiabatic legs (Chapter 9 diagram), and the formula sheet defines exactly this condition as isentropic.'}, d:[
+    {t:'ΔU = 0', w:'That describes an isothermal ideal-gas process, but 2-3 is the adiabatic (isentropic) leg, not one of the two isothermal legs.'},
+    {t:'ΔH = 0', w:'Constant enthalpy describes a throttling process, which doesn\'t occur anywhere in the Carnot cycle.'},
+    {t:'ΔS > 0', w:'That would mean an irreversible process, but the Carnot cycle is idealized as fully reversible, so entropy is constant on this adiabatic leg.'}
+  ]},
+  {cat:'rankine', q:'How do you find h2 on the Rankine Cycle?', a:'h2 = h1 + vf_1@10kPa(P2 − P1)', why:'Pump work on an (assumed) incompressible liquid is v·ΔP, so the enthalpy rise from state 1 to 2 equals the specific volume at the pump inlet times the pressure increase.', sheet:{ref:'Chapter 10, p.21', formula:'Pump (q=0): w_pump,in = h2 − h1 = v(P2 − P1), where h1 = hf@P1 and v ≅ v1 = vf@P1', note:'Rearranging this exact pump relation from the formula sheet gives h2 = h1 + vf@P1(P2 − P1), matching the answer.'}, d:[
+    {t:'h2 = h1 + vf_1@10kPa(P1 − P2)', w:'The pressure difference is flipped, which would give a negative (and wrong) pump work since P2 > P1.'},
+    {t:'h2 = h1 × (P2/P1)', w:'Treats the pump like an ideal-gas pressure-ratio relation instead of using the incompressible-liquid pump-work approximation.'},
+    {t:'h2 = hf@P2', w:'Assumes state 2 is a fresh saturated liquid at the new pressure, ignoring the small enthalpy rise from actual pump work.'}
+  ]},
+  {cat:'refrig', q:'[T/F] COP of heat pump is 2.5 so the COP of refrigerator is 3.5', a:'F — COP(hp) = 1 + COP(r), so COP(r) = 2.5 − 1 = 1.5, not 3.5.', sheet:{ref:'Chapter 6, p.9', formula:'COP_R = Q_L/(Q_H−Q_L),   COP_HP = Q_H/(Q_H−Q_L)', note:'Subtracting the two definitions gives COP_HP − COP_R = 1, so COP_R = COP_HP − 1 = 2.5 − 1 = 1.5, not 3.5.'}},
+  {cat:'general', q:'[T/F] The Stirling cycle, like the Carnot cycle, has regeneration.', a:'F — Carnot does NOT use regeneration. Only Stirling/Ericsson do.', sheet:{ref:'Chapter 9, p.17', formula:'Stirling and Ericsson cycles diagram — labeled "Regeneration" on both T-s and P-v plots', note:'The Carnot diagram (p.14) has no regeneration loop; only the Stirling/Ericsson diagrams show a regenerator recycling heat between legs.'}},
+  {cat:'components', q:'What happens during throttling?', a:'Enthalpy stays constant, h1 = h2.', why:'A throttle has no work or heat transfer, so the steady-flow energy balance reduces to h1 = h2 — this constant-enthalpy behavior is the defining property of throttling.', sheet:{ref:'Chapter 5, p.8', formula:'General Throttling and Valves Eq.: h1 = h2', note:'Stated directly on the formula sheet — a throttle has no work or heat transfer, so enthalpy is conserved across it.'}, d:[
+    {t:'Enthalpy decreases while internal energy stays constant.', w:'This swaps which property is conserved — throttling is a constant-enthalpy process, not constant internal energy.'},
+    {t:'Both internal energy and enthalpy increase.', w:'Ignores that throttling is defined by h staying constant.'},
+    {t:'Temperature and pressure both stay constant.', w:'Pressure always drops across a throttle — that pressure drop is the whole point of the device.'}
+  ]},
+  {cat:'brayton', q:'Pressure ratio calculates which of the following?', a:'P2/P1 for the Brayton cycle', why:'Pressure ratio is defined at the compressor, comparing its exit pressure to its inlet pressure.', sheet:{ref:'Chapter 9, p.18', formula:'r_p = P2/P1', note:'The formula sheet defines pressure ratio using states 2 and 1 — the compressor exit and inlet pressures — for the Brayton cycle.'}, d:[
+    {t:'P3/P4 for the Brayton cycle', w:'Uses the turbine expansion pressures instead of the compressor inlet/outlet pressures that define pressure ratio.'},
+    {t:'P2/P3', w:'Mixes the compressor exit pressure with the combustor exit pressure rather than comparing compressor inlet to outlet.'},
+    {t:'(P2 − P1)/P1', w:'Confuses pressure ratio with a percentage pressure rise — pressure ratio is a straight ratio, not a normalized difference.'}
+  ]},
+  {cat:'general', q:'[T/F] The actual power cycle is more efficient than the ideal power cycle due to more irreversibilities in the actual power cycle.', a:'F — more irreversibilities always mean LOWER efficiency, never higher.', sheet:{ref:'Chapter 7, p.12', formula:'η_T ≅ (h1−h2a)/(h1−h2s),   η_C ≅ (h2s−h1)/(h2a−h1)', note:'Isentropic efficiencies compare actual (irreversible) performance to the ideal case and are always ≤ 1 — irreversibilities can only reduce turbine output or increase compressor input, never beat the ideal cycle.'}},
+  {cat:'general', q:'What is the purpose of regeneration?', a:'Increases the temperature of heat addition and decreases the temperature of heat rejection — both raise thermal efficiency.', why:'A regenerator preheats the compressed fluid using otherwise-wasted exhaust heat, which raises the average temperature of heat addition and lowers the average temperature of heat rejection — both increase thermal efficiency.', sheet:{ref:'Chapter 9, p.19', formula:'η_th,regen = 1 − (T1/T3)(r_p)^((k−1)/k)', note:'Regeneration raises the heat-addition temperature (preheating with exhaust) and effectively lowers the heat-rejection temperature by recycling q_regen — exactly why this expression beats the simple η_th,Brayton = 1 − 1/r_p^((k−1)/k).'}, d:[
+    {t:'Increases both the temperature of heat addition and heat rejection.', w:'Misses that regeneration lowers the heat-rejection temperature, not raises it — that\'s a key part of why it boosts efficiency.'},
+    {t:'Decreases the temperature of heat addition to reduce the cycle\'s peak temperature.', w:'Backwards — regeneration raises the heat-addition temperature by preheating with waste heat, it doesn\'t lower it.'},
+    {t:'Increases net work output by adding more heat input.', w:'Regeneration recycles waste heat internally; it doesn\'t add extra heat input or directly change net work.'}
+  ]},
+  {cat:'general', q:'[T/F] For an isentropic cycle the thermal efficiency increases as the area under the curve increases on a T-s diagram?', a:'T — enclosed cycle area on a T-s diagram = W_net; more area (fixed Q_in) means higher η.', sheet:{ref:'Chapter 7, p.10 & Chapter 6, p.9', formula:'Q_int rev = ∫T dS  (kJ);   η_th = W_net/Q_H', note:'Area enclosed on a T-s diagram equals the cycle\'s net heat transfer, so for a fixed Q_H, more enclosed area means more W_net and a higher η_th.'}},
+  {cat:'rankine', q:'[T/F] During the Rankine cycle reheat, the pressure at 4-5 is the same as 2-3.', a:'F — 2-3 is boiler pressure (high); 4-5 is the reheat pressure (much lower).', sheet:{ref:'Chapter 10, p.22', formula:'The ideal reheat Rankine cycle: q_in = q_primary + q_reheat = (h3−h2) + (h5−h4)', note:'The diagram places 2-3 at the high boiler pressure and 4-5 at the lower reheat pressure — two separate constant-pressure legs, not the same pressure.'}},
+  {cat:'brayton', q:'[T/F] Higher back ratio means higher new work output in the cycle and higher efficiency in the cycle.', a:'F — higher back-work ratio means MORE turbine output is consumed by the compressor, leaving LESS net work.', sheet:{ref:'Chapter 5, p.8 & Chapter 9, p.18', formula:'Ṇ_cv = ṁ(h1−h2);   η_th,Brayton = 1 − 1/r_p^((k−1)/k)', note:'Back-work ratio is the share of turbine output consumed by the compressor; a higher ratio leaves less net work available, which lowers W_net and η_th rather than raising them.'}},
+  {cat:'rankine', q:'[T/F] The actual Steam cycle has higher efficiency than the simple Rankine cycle.', a:'F — irreversibilities always make the actual cycle less efficient than the ideal one.', sheet:{ref:'Chapter 7, p.13', formula:'S_gen = ΔS_total ≥ 0', note:'Real turbines, pumps, and piping generate entropy; the formula sheet\'s isentropic-efficiency definitions (η_T, η_P < 1) show this always reduces net work relative to the ideal cycle, so the actual cycle can\'t exceed the ideal Rankine efficiency.'}},
+  {cat:'refrig', q:'What is the energy balance for a cascade refrigeration cycle?', a:'mA(h5-h8) = mB(h2-h3) — (be careful, A and B might switch depending on the diagram)', why:"The interface between the two stages is a heat exchanger: the heat given up by stage A's loop there must equal the heat picked up by stage B's loop.", sheet:{ref:'Chapter 11, p.26', formula:'Cascade refrigeration cycles: ṁ_A(h5 − h8) = ṁ_B(h2 − h3)', note:'This is the exact interface energy balance from the formula sheet — heat leaving stage A\'s loop at the interface equals heat entering stage B\'s loop.'}, d:[
+    {t:'mA(h5-h8) = mB(h3-h2)', w:'Flips the sign on the B-side term, which would assume that stage releases heat at the interface instead of absorbing it.'},
+    {t:'mA(h2-h3) = mB(h5-h8)', w:'Swaps which stage (A or B) each set of states belongs to.'},
+    {t:'mA·h5 = mB·h8', w:'Drops the outlet enthalpy terms entirely, so it isn\'t a real energy balance across the heat exchanger.'}
+  ]},
+  {cat:'refrig', q:'Why is the Carnot cycle not practical in refrigeration?', a:'Compressor cannot handle liquid-vapor mixture', why:"The compressor would need to isentropically compress a two-phase liquid-vapor mixture, which real compressor hardware can't practically do.", sheet:{ref:'Chapter 11, p.25', formula:'The ideal vapor-compression refrigeration cycle: saturated vapor enters the compressor at state 1', note:'The real cycle deliberately starts compression from saturated vapor (not a two-phase mixture) precisely because compressors can\'t handle liquid droplets — the reason a reversed Carnot cycle isn\'t used in practice.'}, d:[
+    {t:'Carnot COP is always too low for practical refrigeration.', w:'Backwards — Carnot COP is the theoretical maximum for given temperature limits, not something too low to be useful.'},
+    {t:'The Carnot condenser cannot reject heat at a constant temperature.', w:'Misidentifies the problem component — the real issue is the compressor handling a two-phase mixture, not the condenser.'},
+    {t:'Isentropic compression is impossible to achieve.', w:'Isentropic compression itself is achievable in practice; the real obstacle is compressing a liquid-vapor mixture rather than pure vapor.'}
+  ]},
+  {cat:'refrig', q:'The purpose of refrigeration is:', a:'Transfer heat from a low-temperature medium to a high-temperature medium (cool the refrigerated space below ambient), requiring work input.', corrected:true, wrong:'Store energy temporarily and to be reused in the cycle.', why:'Heat naturally flows from hot to cold on its own, so moving it the other way — from the cold space to the warmer surroundings — requires an external energy input, which is the compressor work.', sheet:{ref:'Chapter 6, p.9 & Chapter 11, p.25', formula:'COP_R = Q_L/W_net,in = Desired output / Required input', note:'This definition captures refrigeration\'s purpose directly: moving heat Q_L out of the cold space using work input W_net,in — work is required because heat doesn\'t flow from cold to hot on its own.'}, d:[
+    {t:'Store energy temporarily and to be reused in the cycle.', w:'Confuses refrigeration with an energy-storage device — the cycle continuously moves heat, it doesn\'t bank it for later.'},
+    {t:'Convert heat directly into work output.', w:'That describes the purpose of a power cycle, not a refrigeration cycle, which consumes work rather than producing it.'},
+    {t:'Increase the temperature of the surrounding environment.', w:'Reverses the goal — the point is to cool the refrigerated space; any warming of the surroundings is just a side effect, not the purpose.'}
+  ]},
+  {cat:'general', q:'[T/F] The compression ratio in a cylinder before combustion process such as the diesel cycle is between P3 and P4.', a:'F — compression ratio r = V1/V2, a volume ratio in the pre-combustion stroke, unrelated to P3/P4.', sheet:{ref:'Chapter 9, p.15', formula:'r = V_max/V_min = V_BDC/V_TDC', note:'Compression ratio is defined purely from volumes at bottom/top dead center in the stroke before combustion — it has no direct relationship to the post-combustion pressures P3 and P4.'}},
+  {cat:'refrig', q:'[T/F] In an ideal vapor compression cycle, h3 and h4 have the same enthalpies.', a:'T — 3→4 is the throttle valve, and h1=h2 for any throttle applies here as h3=h4.', sheet:{ref:'Chapter 5, p.8 & Chapter 11, p.25', formula:'General Throttling and Valves Eq.: h1 = h2', note:'In the vapor-compression cycle diagram, 3→4 is the expansion (throttle) valve, so the same constant-enthalpy relation applies: h3 = h4.'}},
+  {cat:'combined', q:'Given the T-s diagram for a combined Gas-Vapor Power cycle: what does the labeled expression represent?', a:'General method: m_gas(h_gas,in − h_gas,out) = m_steam(h_steam,out − h_steam,in). Verify exact state numbers against your own diagram.', corrected:true, wrong:'m(h8-h9)/t, represents the total amount of energy transfer from gas onto steam', why:'Energy is conserved across the heat exchanger, so the heat given up by the cooling gas stream must equal the heat picked up by the steam stream.', sheet:{ref:'Chapter 5, p.8', formula:'General Heat Exchanger Eq.: 0 = Σ ṁ_i h_i − Σ ṁ_e h_e', note:'This general steady-flow heat-exchanger balance is exactly what equates the heat given up by the cooling gas stream to the heat picked up by the steam stream.'}, d:[
+    {t:'m(h8-h9)/t, the total energy transfer from gas onto steam.', w:'Dividing by time turns this into a power/rate term, which mismatches the simple energy-balance form the diagram is asking for.'},
+    {t:'m_gas·cp·ΔT for the overall cycle.', w:'Oversimplifies with a constant-cp formula instead of the actual heat-exchanger energy balance between the two working fluids.'},
+    {t:'The net work output of the combined cycle.', w:'Confuses the heat-exchanger energy balance (gas side losing heat, steam side gaining it) with net work, which is a separate quantity.'}
+  ]},
+  {cat:'refrig', q:'What is the purpose of cascading?', a:'Increase overall efficiency (and let the system span a large temperature range more effectively than a single stage).', why:'Splitting the temperature span across two refrigerant loops lets each stage work over a smaller range, keeping compression ratios reasonable and raising overall efficiency versus one stage spanning the whole range.', sheet:{ref:'Chapter 11, p.26', formula:'Cascade refrigeration cycles diagram — annotated "Decrease in compressor work" and "Increase in refrigeration capacity"', note:'The formula sheet\'s own cascade diagram labels these two shaded regions directly: splitting the range across two loops shrinks compressor work while growing the refrigeration effect, both raising overall efficiency.'}, d:[
+    {t:'Reduce the total refrigerant charge needed in the system.', w:'That can be a side benefit of some designs, but it isn\'t the main reason for cascading — spanning a large temperature range efficiently is.'},
+    {t:'Allow the use of a single refrigerant across the whole temperature range.', w:'Backwards — cascading typically uses different refrigerants suited to different temperature ranges in each stage.'},
+    {t:'Eliminate the need for a condenser.', w:'Each stage in a cascade system still has its own condenser and evaporator; cascading doesn\'t remove them.'}
+  ]},
+  {cat:'general', q:'What is considered a conceivable cycle? [ΔU=0, S_gen≥0, ΔS=0]', a:'All the items listed', why:'All three are standard, simultaneously-true facts about any thermodynamic cycle — U returns to its starting value, entropy generation is never negative for a real process, and a reversible cycle has ΔS=0 — so none of them conflict.', sheet:{ref:'Chapter 7, p.13 & p.10', formula:'S_gen = ΔS_total = ΔS_sys + ΔS_surr ≥ 0;   Isentropic process: Δs = 0', note:'The formula sheet states S_gen ≥ 0 as a universal requirement, and Δs = 0 describes any reversible adiabatic leg — both are fully consistent with ΔU = 0, which always holds for a complete cycle since properties return to their starting values.'}, d:[
+    {t:'Only ΔS = 0', w:'Picks a single condition when a real cycle simultaneously satisfies all three — ΔU=0, S_gen≥0, and ΔS=0 aren\'t mutually exclusive options.'},
+    {t:'Only S_gen ≥ 0', w:'Same issue — this is one true requirement for any cycle, but not the only one that applies at the same time.'},
+    {t:'None of the items listed', w:'Assumes these conditions conflict with each other, but all three are standard, simultaneously-true facts about any cycle.'}
+  ]},
+  {cat:'carnot', q:'[T/F] Carnot efficiency is different from the efficiency of the Ericsson cycle.', a:'F — they are equal; ideal Ericsson reaches Carnot efficiency via perfect regeneration.', sheet:{ref:'Chapter 9, p.17', formula:'η_th,Stirling = η_th,Ericsson = η_th,Carnot = 1 − T_L/T_H', note:'This equality is stated directly on the formula sheet — with ideal regeneration, Ericsson (and Stirling) reach the same efficiency as Carnot operating between the same two temperatures.'}},
+  {cat:'rankine', q:'[T/F] For a steam Rankine cycle, thermal efficiency increases as the area under the T-s curve increases', a:'T', sheet:{ref:'Chapter 7, p.10 & Chapter 6, p.9', formula:'Q_int rev = ∫T dS;   η_th = W_net/Q_H', note:'Enclosed T-s area equals the cycle\'s net heat transfer; more area at the same Q_H means more W_net and thus higher η_th for the Rankine cycle too.'}},
+  {cat:'general', q:'[T/F] For the Otto cycle, thermal efficiency and compression ratio are linearly related so when the compression ratio increases so does the thermal efficiency.', a:'F — η=1-1/r^(k-1) is a power-law relation with diminishing returns, not linear.', sheet:{ref:'Chapter 9, p.15', formula:'η_th,Otto = 1 − 1/r^(k−1)', note:'This is a power-law relationship, not linear — efficiency gains shrink as r keeps increasing, since r^(k−1) grows nonlinearly in the denominator.'}},
+  {cat:'refrig', q:'[T/F] For a refrigeration cycle from 1-2, compression leads to the temperature rising above its surroundings', a:'T — this is why the condenser can reject heat to the surroundings afterward.', sheet:{ref:'Chapter 11, p.25', formula:'The ideal vapor-compression refrigeration cycle: 1→2 is compression (W_in) from saturated vapor to a higher-pressure, higher-temperature state', note:'Compressing the refrigerant does work on it, raising both its pressure and temperature well above the surroundings — exactly what lets the condenser (2→3) reject heat afterward.'}},
+  {cat:'general', src:'si', q:"Which of the following is true for all heat engines operating in a cycle?", a:"W_net,out = Q_in − Q_out", why:"The energy balance for a heat engine operating in a cycle is W_net,out = Q_in − Q_out: net work output equals heat supplied minus heat rejected.", d:[{t:"W_net,in = Q_in + Q_out", w:"This reverses the energy balance — net work output (not input) equals Q_in minus Q_out, not their sum."}, {t:"Q_out = W_net,out", w:"This ignores Q_in entirely; Q_out alone only equals W_net,out if Q_in were zero, which can't happen in a working heat engine."}, {t:"Q_in = Q_out", w:"This would mean zero net work is produced, contradicting the basic definition of a heat engine."}]},
+  {cat:'carnot', src:'si', q:"The thermal efficiency of a Carnot engine depends only on", a:"Temperatures of the heat reservoirs", why:"Carnot efficiency, η = 1 − T_L/T_H, depends solely on the absolute temperatures of the hot and cold reservoirs.", d:[{t:"Working fluid", w:"Carnot efficiency is fluid-independent; it depends only on the temperature limits, not on what substance carries the heat."}, {t:"Compression ratio", w:"Compression ratio determines efficiency for cycles like Otto, not for the idealized Carnot cycle."}, {t:"Maximum pressure", w:"Pressure doesn't appear in the Carnot efficiency formula; only T_H and T_L do."}]},
+  {cat:'general', src:'si', q:"Which assumption is NOT part of the air-standard assumptions?", a:"Specific heats always vary with temperature.", why:"The air-standard assumptions state air behaves as an ideal gas, combustion is replaced by external heat addition, and exhaust is replaced by heat rejection — they don't require specific heats to vary with temperature (the simplified cold-air-standard version even assumes them constant).", d:[{t:"Air circulates in a closed loop.", w:"This is one of the actual air-standard assumptions, so it isn't the one that's NOT part of the list."}, {t:"Combustion is replaced by external heat addition.", w:"This is a genuine air-standard assumption."}, {t:"Exhaust is replaced by heat rejection.", w:"This is also a genuine air-standard assumption."}]},
+  {cat:'general', src:'si', q:"The compression ratio of a reciprocating engine is defined as", a:"V_max/V_min", why:"Compression ratio r = V_max/V_min, the ratio of the volume before compression to the volume after compression.", d:[{t:"V_c/V_d", w:"This isn't the standard ratio notation and doesn't correctly represent the volumes involved."}, {t:"P_2/P_1", w:"That's a pressure ratio, not the compression ratio, which is defined using volumes."}, {t:"T_2/T_1", w:"That's a temperature ratio; compression ratio is defined purely by volume."}]},
+  {cat:'general', src:'si', q:"Increasing the compression ratio of an ideal Otto cycle will", a:"Increase thermal efficiency", why:"For the ideal Otto cycle, η = 1 − 1/r^(k−1), so raising the compression ratio r increases thermal efficiency.", d:[{t:"Decrease thermal efficiency", w:"This is the opposite of the actual trend — efficiency rises with r."}, {t:"Leave efficiency unchanged", w:"This contradicts η = 1 − 1/r^(k−1), which is a function of r."}, {t:"Decrease net work", w:"Raising r generally increases net work per cycle, not decreases it."}]},
+  {cat:'general', src:'si', q:"Heat addition in the ideal Diesel cycle occurs at", a:"Constant pressure", why:"In the ideal Diesel cycle, heat is added to the air at constant pressure while the piston moves outward.", d:[{t:"Constant volume", w:"That's the Otto cycle's heat-addition process, not the Diesel cycle's."}, {t:"Constant temperature", w:"That describes an isothermal leg, as in the Carnot, Stirling, or Ericsson cycles."}, {t:"Constant entropy", w:"That describes the isentropic compression/expansion legs, not the heat-addition process."}]},
+  {cat:'general', src:'si', q:"Compared with the Otto cycle, the Diesel cycle generally has", a:"Constant-pressure heat addition", why:"The Diesel cycle adds heat at constant pressure (vs. constant volume for Otto), which is why Diesel engines can use much higher compression ratios without knocking.", d:[{t:"Constant-volume heat addition", w:"That describes the Otto cycle, not the Diesel cycle."}, {t:"Lower compression ratios", w:"Diesel engines typically run higher, not lower, compression ratios than Otto engines."}, {t:"Isothermal expansion", w:"Neither cycle's expansion is isothermal — both use isentropic expansion."}]},
+  {cat:'general', src:'si', q:"The Stirling cycle consists of", a:"Two isothermal and two constant-volume regenerative processes", why:"The ideal Stirling cycle: two isothermal processes (heat addition/rejection) linked by two constant-volume regenerative processes.", d:[{t:"Two isentropic and two constant-pressure processes", w:"This describes the Brayton cycle, not the Stirling cycle."}, {t:"Four isentropic processes", w:"This doesn't match the Stirling cycle's actual process sequence."}, {t:"Two constant-pressure and two constant-volume processes", w:"This mixes up the Stirling cycle with a different (non-regenerative) cycle."}]},
+  {cat:'general', src:'si', q:"The Ericsson cycle consists of", a:"Two isothermal and two constant-pressure regenerative processes", why:"The ideal Ericsson cycle: two isothermal processes linked by two constant-pressure regenerative processes.", d:[{t:"Four constant-volume processes", w:"This isn't the process sequence of any of the standard named cycles."}, {t:"Two isochoric and two adiabatic processes", w:"This describes the Otto cycle, not the Ericsson cycle."}, {t:"Two constant-pressure and two constant-volume processes", w:"This doesn't match the Ericsson cycle's actual (isothermal + isobaric) process sequence."}]},
+  {cat:'general', src:'si', q:"The Stirling and Ericsson cycles can theoretically achieve Carnot efficiency because they use", a:"Perfect regeneration", why:"Perfect (ideal) regeneration lets the Stirling and Ericsson cycles transfer heat internally between the regenerative legs, allowing them to match Carnot efficiency between the same temperature limits.", d:[{t:"Higher compression ratios", w:"Their efficiency advantage doesn't come from compression ratio at all."}, {t:"Lower pressures", w:"Operating pressure isn't what lets these cycles reach Carnot efficiency."}, {t:"Constant-volume combustion", w:"Neither cycle involves combustion at all — heat is added externally, and not at constant volume."}]},
+  {cat:'brayton', src:'si', q:"In the ideal Brayton cycle, heat addition occurs", a:"At constant pressure", why:"In the ideal Brayton cycle, heat is added to the compressed air at constant pressure in the combustor.", d:[{t:"At constant volume", w:"That's the Otto cycle's heat-addition process, not the Brayton cycle's."}, {t:"During expansion", w:"Heat addition happens before expansion, at constant pressure, not spread through the expansion process."}, {t:"During compression", w:"Compression is modeled as isentropic, so no heat is added there."}]},
+  {cat:'brayton', src:'si', q:"The compressor and turbine processes in an ideal Brayton cycle are", a:"Isentropic", why:"The compressor and turbine in the ideal Brayton cycle are modeled as isentropic (reversible, adiabatic) processes.", d:[{t:"Constant-pressure", w:"That describes the heat-addition/rejection legs, not the compressor/turbine processes."}, {t:"Constant-volume", w:"Constant-volume processes aren't part of the ideal Brayton cycle at all."}, {t:"Isothermal", w:"That would require heat transfer during compression/expansion, which doesn't occur in the ideal cycle."}]},
+  {cat:'brayton', src:'si', q:"Increasing the pressure ratio in an ideal Brayton cycle generally", a:"Increases thermal efficiency", why:"Raising the Brayton cycle's pressure ratio increases thermal efficiency, per η = 1 − (1/r_p)^((k−1)/k), up to a practical limit set by material temperature constraints.", d:[{t:"Decreases thermal efficiency", w:"This is the opposite of the actual trend, at least up to the practical efficiency-limiting pressure ratio."}, {t:"Has no effect", w:"This contradicts the efficiency formula, which is a function of pressure ratio."}, {t:"Decreases compressor work", w:"Raising the pressure ratio actually increases, not decreases, compressor work."}]},
+  {cat:'brayton', src:'si', q:"The primary purpose of a regenerator in a Brayton cycle is to", a:"Recover exhaust heat to preheat compressed air", why:"A regenerator uses the hot turbine exhaust to preheat the compressed air before it enters the combustor, cutting the fuel/heat needed.", d:[{t:"Increase turbine work", w:"A regenerator doesn't add turbine work — it saves on the heat input needed for the same work."}, {t:"Reduce compressor pressure ratio", w:"That isn't the regenerator's function."}, {t:"Increase fuel consumption", w:"A regenerator does the opposite — it reduces the fuel/heat needed."}]},
+  {cat:'brayton', src:'si', q:"Intercooling in a Brayton cycle primarily", a:"Decreases compressor work", why:"Intercooling cools the air between compression stages, lowering its specific volume and thus reducing the total compressor work.", d:[{t:"Increases compressor work", w:"This is the opposite of intercooling's actual effect."}, {t:"Decreases turbine work", w:"Intercooling acts on the compressor side of the cycle, not directly on turbine work."}, {t:"Reduces heat rejection", w:"This isn't its primary, direct effect."}]},
+  {cat:'brayton', src:'si', q:"Reheating in a Brayton cycle primarily", a:"Increases turbine work", why:"Reheating adds heat partway through the expansion, letting the turbine produce more work before the gas exits.", d:[{t:"Increases compressor work", w:"Reheating affects the turbine side of the cycle, not the compressor."}, {t:"Reduces heat addition", w:"Reheating actually requires additional heat input, not less."}, {t:"Eliminates regeneration", w:"Reheat and regeneration are independent modifications; one doesn't eliminate the other."}]},
+  {cat:'brayton', src:'si', q:"Which Brayton-cycle modification generally provides the largest improvement in efficiency at relatively low pressure ratios?", a:"Regeneration", why:"At relatively low pressure ratios, adding a regenerator gives the largest efficiency boost, since the temperature difference between turbine exhaust and compressor exit is largest there.", d:[{t:"Reheating", w:"Reheating alone tends to lower efficiency unless it's paired with regeneration."}, {t:"Intercooling only", w:"Intercooling alone has the same issue — it lowers efficiency without regeneration."}, {t:"Higher compressor work", w:"Higher compressor work would hurt, not help, thermal efficiency."}]},
+  {cat:'general', src:'si', q:"The second-law efficiency of a gas power cycle compares the actual cycle to", a:"A reversible cycle", why:"Second-law (exergy) efficiency compares a cycle's actual performance against the ideal, fully reversible cycle operating between the same states.", d:[{t:"An Otto cycle", w:"The Otto cycle is just one specific idealization, not the general reversible benchmark used for second-law efficiency."}, {t:"A Diesel cycle", w:"Same issue — it's a specific idealized cycle, not the general reversible benchmark."}, {t:"A Rankine cycle", w:"That's a vapor-cycle comparison, not the general second-law benchmark used for gas cycles."}]},
+  {cat:'rankine', src:'si', q:"Why is the Carnot vapor cycle impractical for steam power plants?", a:"It requires compression of a two-phase liquid-vapor mixture.", why:"The Carnot vapor cycle would require compressing a two-phase liquid-vapor mixture, which is impractical because of erratic pumping and the two-phase flow issues involved.", d:[{t:"It has very low efficiency.", w:"The Carnot cycle actually has the highest possible efficiency for given temperature limits, so that's not the issue."}, {t:"It cannot produce net work.", w:"It can produce net work in theory; that's not the practical obstacle."}, {t:"It requires no condenser.", w:"It does still need an equivalent heat-rejection process; this isn't the real limitation either."}]},
+  {cat:'rankine', src:'si', q:"Which of the following changes increases the thermal efficiency of an ideal Rankine cycle by increasing the average temperature at which heat is added?", a:"Increasing the boiler pressure", why:"Increasing boiler pressure raises the saturation (and average) temperature at which heat is added, which increases the ideal Rankine cycle's thermal efficiency.", d:[{t:"Lowering the condenser pressure", w:"This raises efficiency too, but by widening the temperature range at the bottom (lower rejection temperature), not by raising the average heat-addition temperature."}, {t:"Increasing the condenser pressure", w:"This actually lowers, not raises, thermal efficiency."}, {t:"Decreasing the turbine inlet temperature", w:"This lowers, not raises, the average temperature of heat addition."}]},
+  {cat:'rankine', src:'si', q:"What is the primary purpose of reheating in a Rankine cycle?", a:"Reduce moisture content at the turbine exit while increasing turbine work", why:"Reheat sends partially expanded steam back to the boiler to be reheated, then finishes expanding it in a second turbine stage — this increases net turbine work and lowers the turbine-exit moisture content.", d:[{t:"Increase pump work", w:"This isn't the purpose, and pump work is barely affected by reheat."}, {t:"Reduce boiler pressure", w:"This is unrelated to reheat's actual goal."}, {t:"Eliminate the condenser", w:"A condenser is still needed in a reheat cycle."}]},
+  {cat:'rankine', src:'si', q:"In an ideal regenerative Rankine cycle, the purpose of a feedwater heater is to", a:"Preheat the feedwater using steam extracted from the turbine", why:"A feedwater heater uses steam extracted from the turbine to preheat the feedwater before it enters the boiler, raising the average temperature of heat addition.", d:[{t:"Cool the steam before entering the turbine", w:"This is the opposite of the feedwater heater's actual purpose."}, {t:"Increase condenser pressure", w:"This is unrelated to a feedwater heater's function."}, {t:"Reduce turbine efficiency", w:"Regeneration is meant to raise overall cycle efficiency, not reduce turbine performance."}]},
+  {cat:'combined', src:'si', q:"A combined gas-vapor power cycle improves overall efficiency by", a:"Recovering waste heat from the gas turbine to generate steam", why:"In a combined gas-vapor cycle, hot exhaust from the gas turbine (which would otherwise be wasted) is used to generate steam for a bottoming Rankine cycle, boosting overall efficiency.", d:[{t:"Using only steam turbines", w:"This defeats the purpose of \"combined,\" which uses both gas and steam turbines."}, {t:"Using only gas turbines", w:"Same issue — this ignores the bottoming steam cycle that gives the combined cycle its efficiency edge."}, {t:"Eliminating the condenser", w:"This is unrelated to how combined cycles gain their efficiency advantage."}]},
+  {cat:'refrig', src:'si', q:"The coefficient of performance (COP) of a refrigerator is defined as", a:"Q_L/W_net", why:"COP_R = Q_L/W_net — the desired output (heat removed from the cold space) divided by the required input (net work).", d:[{t:"W_net/Q_L", w:"This is the inverse of the refrigerator's COP, not the COP itself."}, {t:"Q_H/W_net", w:"This is closer to the heat pump's COP definition, not the refrigerator's."}, {t:"Q_H/Q_L", w:"This ratio isn't the defining expression for either device's COP."}]},
+  {cat:'refrig', src:'si', q:"Why is the reversed Carnot cycle generally not used in practical vapor-compression refrigeration systems?", a:"It requires compression of a liquid-vapor mixture.", why:"The reversed Carnot refrigeration cycle would require compressing a liquid-vapor mixture, which is impractical for the same reasons as the Carnot vapor power cycle.", d:[{t:"It has a very low COP.", w:"The reversed Carnot cycle actually gives the highest possible COP between given limits, so that's not the issue."}, {t:"It requires no compressor.", w:"It does require a compressor; that's not the practical obstacle."}, {t:"It cannot reject heat to the surroundings.", w:"It can reject heat; that's not the limiting factor."}]},
+  {cat:'components', src:'si', q:"Which component in an ideal vapor-compression refrigeration cycle is responsible for lowering the refrigerant pressure?", a:"Expansion valve (throttling valve)", why:"The expansion (throttling) valve drops the refrigerant's pressure (and temperature) as it flows from the condenser to the evaporator.", d:[{t:"Compressor", w:"The compressor raises pressure — it doesn't lower it."}, {t:"Condenser", w:"The condenser rejects heat at essentially constant (high) pressure."}, {t:"Evaporator", w:"The evaporator absorbs heat at essentially constant (low) pressure — it doesn't cause the pressure drop."}]},
+  {cat:'refrig', src:'si', q:"In an absorption refrigeration system, the mechanical compressor is primarily replaced by a", a:"Pump and absorber-generator combination", why:"Absorption refrigeration replaces the mechanical compressor with a pump plus an absorber-generator pair, using heat (rather than mechanical work) to re-pressurize the refrigerant.", d:[{t:"Turbine", w:"A turbine isn't part of an absorption refrigeration cycle."}, {t:"Condenser", w:"The condenser is still present in absorption systems — it doesn't substitute for the compressor."}, {t:"Regenerator", w:"A regenerator isn't the component that substitutes for mechanical compression here."}]},
+  {cat:'carnot', src:'si', q:"[T/F] The Carnot cycle represents the highest possible efficiency for a heat engine operating between two temperature reservoirs.", a:"T — By Carnot's theorem, no cycle operating between two fixed temperature reservoirs can exceed the efficiency of a Carnot cycle operating between the same two reservoirs."},
+  {cat:'general', src:'si', q:"[T/F] Air-standard analysis assumes air behaves as an ideal gas throughout the entire cycle.", a:"T — Air-standard analysis treats the working fluid as air behaving as an ideal gas throughout every process of the cycle."},
+  {cat:'general', src:'si', q:"[T/F] Combustion is replaced by an external heat-addition process under the air-standard assumptions.", a:"T — Under the air-standard assumptions, the actual combustion process is replaced by an equivalent heat-addition process from an external source."},
+  {cat:'general', src:'si', q:"[T/F] The compression ratio is equal to the minimum cylinder volume divided by the maximum cylinder volume.", a:"F — Compression ratio is the maximum volume divided by the minimum volume (V_max/V_min), not the minimum divided by the maximum."},
+  {cat:'general', src:'si', q:"[T/F] Increasing the compression ratio always increases the thermal efficiency of an ideal Otto cycle.", a:"T — For the ideal Otto cycle, η = 1 − 1/r^(k−1), which increases monotonically as compression ratio r increases."},
+  {cat:'general', src:'si', q:"[T/F] For the same compression ratio, the Otto cycle is generally more efficient than the Diesel cycle.", a:"T — For the same compression ratio, the Otto cycle has a higher ideal thermal efficiency than the Diesel cycle because of the cutoff-ratio efficiency penalty in the Diesel cycle."},
+  {cat:'general', src:'si', q:"[T/F] Heat addition in the Diesel cycle occurs at constant volume.", a:"F — Heat addition in the ideal Diesel cycle occurs at constant pressure, not constant volume (that's the Otto cycle)."},
+  {cat:'general', src:'si', q:"[T/F] The Stirling cycle contains two isothermal processes.", a:"T — The ideal Stirling cycle consists of two isothermal processes connected by two constant-volume regenerative processes."},
+  {cat:'general', src:'si', q:"[T/F] The Ericsson cycle contains two constant-pressure regenerative processes.", a:"T — The ideal Ericsson cycle consists of two isothermal processes connected by two constant-pressure regenerative processes."},
+  {cat:'brayton', src:'si', q:"[T/F] An ideal Brayton cycle has two isentropic and two constant-pressure processes.", a:"T — The ideal Brayton cycle consists of two isentropic (compression and expansion) processes and two constant-pressure (heat addition and rejection) processes."},
+  {cat:'brayton', src:'si', q:"[T/F] Increasing the pressure ratio of an ideal Brayton cycle generally increases its thermal efficiency.", a:"T — Increasing the pressure ratio of an ideal Brayton cycle raises its thermal efficiency, since η = 1 − (1/r_p)^((k−1)/k)."},
+  {cat:'brayton', src:'si', q:"[T/F] Regeneration decreases the amount of external heat required in a Brayton cycle.", a:"T — A regenerator preheats the compressed air using turbine exhaust heat, so less external heat needs to be added for the same net work."},
+  {cat:'brayton', src:'si', q:"[T/F] Intercooling decreases compressor work.", a:"T — Intercooling lowers the compressor inlet temperature between stages, which reduces the specific volume (and thus the work) needed to compress the air."},
+  {cat:'brayton', src:'si', q:"[T/F] Reheating increases turbine work output.", a:"T — Reheating raises the gas temperature partway through expansion, increasing the work extracted by the turbine."},
+  {cat:'brayton', src:'si', q:"[T/F] Using both intercooling and reheating without regeneration always increases thermal efficiency.", a:"F — Used alone, intercooling and reheating increase net work but also lower the average temperature of heat addition and raise the average temperature of heat rejection, which can actually decrease thermal efficiency; regeneration is needed to realize a net efficiency gain."},
+  {cat:'carnot', src:'si', q:"[T/F] The Carnot cycle is practical for real internal combustion engines.", a:"F — The Carnot cycle is an idealized benchmark; it isn't practical for real engines because of the impractical isothermal heat-transfer and compression/expansion requirements it demands."},
+  {cat:'general', src:'si', q:"[T/F] Second-law efficiency accounts for irreversibilities within the cycle.", a:"T — Second-law (exergy) efficiency compares the actual cycle's performance to that of a reversible cycle, so it inherently accounts for irreversibilities."},
+  {cat:'general', src:'si', q:"[T/F] A second-law efficiency of 100% indicates a completely reversible cycle.", a:"T — A second-law efficiency of 100% means the actual cycle performs exactly as well as a reversible cycle between the same states, i.e., it is itself reversible."},
+  {cat:'rankine', src:'si', q:"[T/F] Lowering the condenser pressure generally increases the thermal efficiency of the Rankine cycle.", a:"T — Lowering condenser pressure lowers the heat-rejection temperature, widening the temperature range and raising the Rankine cycle's thermal efficiency."},
+  {cat:'rankine', src:'si', q:"[T/F] Superheating steam before it enters the turbine increases the average temperature of heat addition and improves efficiency.", a:"T — Superheating raises the average temperature at which heat is added, which increases thermal efficiency (and also reduces turbine-exit moisture)."},
+  {cat:'rankine', src:'si', q:"[T/F] An open feedwater heater mixes extracted steam directly with the feedwater.", a:"T — In an open feedwater heater, extracted steam is mixed directly with the feedwater, and the mixture leaves as a saturated liquid at the heater pressure."},
+  {cat:'rankine', src:'si', q:"[T/F] Cogeneration systems produce only electricity.", a:"F — Cogeneration plants are designed to produce both process heat and electricity, not electricity alone."},
+  {cat:'rankine', src:'si', q:"[T/F] Second-law efficiency measures how closely a vapor power cycle approaches a reversible cycle.", a:"T — Second-law efficiency for a vapor power cycle measures how closely the actual cycle approaches the performance of a reversible cycle operating between the same states."},
+  {cat:'refrig', src:'si', q:"[T/F] A heat pump and a refrigerator operate on the same basic cycle but have different desired outputs.", a:"T — A refrigerator and a heat pump operate on the same basic (reversed) cycle; a refrigerator is judged by the heat it removes from a cold space (Q_L) while a heat pump is judged by the heat it delivers to a warm space (Q_H)."},
+  {cat:'refrig', src:'si', q:"[T/F] Gas refrigeration cycles use phase change of the refrigerant to produce cooling.", a:"F — In gas refrigeration cycles, the refrigerant (typically air) remains a gas throughout; the cycle relies on temperature changes from compression/expansion rather than a change of phase."},
+  {cat:'refrig', src:'si', q:"[T/F] The second-law efficiency of a refrigeration cycle compares its performance to that of a reversible refrigerator operating between the same temperature limits.", a:"T — Second-law efficiency of a refrigeration cycle compares its actual COP to the COP of a reversible refrigerator operating between the same two temperature limits."},
+];
+
+const CATS = [
+  {id:'all', label:'All'},
+  {id:'flagged', label:'★ Flagged'},
+  {id:'general', label:'General concepts'},
+  {id:'carnot', label:'Carnot cycle'},
+  {id:'brayton', label:'Brayton / gas turbine'},
+  {id:'rankine', label:'Rankine cycle'},
+  {id:'refrig', label:'Refrigeration'},
+  {id:'components', label:'Components'},
+  {id:'combined', label:'Combined cycles'},
+];
+
+const FLAG_SVG = '<svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-3 4 3 4H6"/></svg>';
+
+CARDS.forEach((c,i)=>c.id=i);
+const flagged = new Set();
+try{
+  const savedFlags = JSON.parse(localStorage.getItem('flashcards-flagged') || '[]');
+  if(Array.isArray(savedFlags)) savedFlags.forEach(id=>flagged.add(id));
+}catch(e){}
+updateFlaggedBadge();
+
+function saveFlagged(){
+  try{ localStorage.setItem('flashcards-flagged', JSON.stringify([...flagged])); }catch(e){}
+}
+
+function updateFlaggedBadge(){
+  const el = document.getElementById('flaggedCountBadge');
+  if(el) el.textContent = flagged.size;
+}
+
+function toggleFlagId(id){
+  if(flagged.has(id)) flagged.delete(id); else flagged.add(id);
+  saveFlagged();
+  updateFlaggedBadge();
+}
+
+function setProgress(id, current, total){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const pct = total > 0 ? Math.min(100, Math.max(0, (current/total)*100)) : 0;
+  el.style.width = pct + '%';
+}
+
+let activeCat = 'all';
+let flagOnly = false;
+let order = [];
+let pos = 0;
+let isFlipped = false;
+
+// ---- Source mode (PDF Concept Mode / SI Concept Mode / Mix Mode) ----
+let sourceMode = 'pdf';
+function sourceOf(c){ return c.src || 'pdf'; }
+function matchesSource(c){ return sourceMode==='mix' || sourceOf(c)===sourceMode; }
+
+function currentPool(){
+  return CARDS.filter(c => {
+    if(!matchesSource(c)) return false;
+    if(activeCat==='flagged') return flagged.has(c.id);
+    return (activeCat==='all' || c.cat===activeCat) && (!flagOnly || flagged.has(c.id));
+  });
+}
+
+function pulseCard(){
+  const el = document.getElementById('card');
+  if(!el) return;
+  el.classList.remove('anim-in');
+  void el.offsetWidth;
+  el.classList.add('anim-in');
+}
+
+let stageAnimating = false;
+const STAGE_ANIM_CLASSES = ['stage-push-out-right','stage-push-out-left','stage-push-in-left','stage-push-in-right','stage-slide-in-top'];
+
+function pushTransition(direction, updateFn){
+  const stage = document.getElementById('stage');
+  if(!stage){ updateFn(); return; }
+  if(stageAnimating){ updateFn(); return; }
+  stageAnimating = true;
+  const outClass = direction==='right' ? 'stage-push-out-right' : 'stage-push-out-left';
+  const inClass = direction==='right' ? 'stage-push-in-left' : 'stage-push-in-right';
+  stage.classList.remove(...STAGE_ANIM_CLASSES);
+  void stage.offsetWidth;
+  stage.classList.add(outClass);
+  const onOutEnd = (e)=>{
+    if(e && e.target!==stage) return;
+    stage.removeEventListener('animationend', onOutEnd);
+    stage.classList.remove(outClass);
+    updateFn();
+    void stage.offsetWidth;
+    stage.classList.add(inClass);
+    const onInEnd = (e2)=>{
+      if(e2 && e2.target!==stage) return;
+      stage.removeEventListener('animationend', onInEnd);
+      stage.classList.remove(inClass);
+      stageAnimating = false;
+    };
+    stage.addEventListener('animationend', onInEnd);
+  };
+  stage.addEventListener('animationend', onOutEnd);
+}
+
+function slideInTransition(updateFn){
+  const stage = document.getElementById('stage');
+  if(!stage){ updateFn(); return; }
+  updateFn();
+  stage.classList.remove(...STAGE_ANIM_CLASSES);
+  void stage.offsetWidth;
+  stage.classList.add('stage-slide-in-top');
+  const onEnd = (e)=>{
+    if(e && e.target!==stage) return;
+    stage.removeEventListener('animationend', onEnd);
+    stage.classList.remove('stage-slide-in-top');
+  };
+  stage.addEventListener('animationend', onEnd);
+}
+
+function rebuildOrder(preserveShuffle){
+  const pool = currentPool();
+  if(preserveShuffle && order.length){
+    const ids = new Set(pool.map(c=>c.id));
+    order = order.filter(id => ids.has(id));
+    pool.forEach(c => { if(!order.includes(c.id)) order.push(c.id); });
+  } else {
+    order = pool.map(c=>c.id);
+  }
+  pos = 0;
+  isFlipped = false;
+  render();
+  pulseCard();
+}
+
+function shuffle(){
+  slideInTransition(()=>{
+    const pool = currentPool().map(c=>c.id);
+    for(let i=pool.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [pool[i],pool[j]]=[pool[j],pool[i]];
+    }
+    order = pool;
+    pos = 0;
+    isFlipped = false;
+    render();
+  });
+}
+
+function renderCats(){
+  const el = document.getElementById('cats');
+  el.innerHTML = '';
+  const catsToShow = (mode === 'study') ? CATS.filter(c => c.id !== 'flagged') : CATS;
+  catsToShow.forEach(c=>{
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (c.id===activeCat ? ' active' : '');
+    btn.textContent = c.label;
+    btn.onclick = () => {
+      activeCat = c.id;
+      renderCats();
+      if(mode==='quiz'){ startQuiz(); } else { rebuildOrder(false); }
+    };
+    el.appendChild(btn);
+  });
+}
+
+function render(){
+  const cardEl = document.getElementById('card');
+  const emptyEl = document.getElementById('emptyState');
+  const count = document.getElementById('count');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  if(order.length===0){
+    cardEl.style.display = 'none';
+    emptyEl.style.display = 'block';
+    count.textContent = `0 / 0`;
+    setProgress('studyProgressFill', 0, 0);
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+  cardEl.style.display = '';
+  emptyEl.style.display = 'none';
+
+  const id = order[pos];
+  const c = CARDS.find(x=>x.id===id);
+  const catLabel = CATS.find(x=>x.id===c.cat).label;
+
+  document.getElementById('tagFront').textContent = catLabel;
+  document.getElementById('tagBack').textContent = catLabel;
+  document.getElementById('qText').textContent = c.q;
+
+  const aEl = document.getElementById('aText');
+  aEl.innerHTML = '';
+  if(c.corrected){
+    const badge = document.createElement('span');
+    badge.className = 'corrected-badge';
+    badge.textContent = 'Original was wrong — corrected';
+    aEl.appendChild(badge);
+    const wrong = document.createElement('span');
+    wrong.className = 'orig-wrong';
+    wrong.textContent = c.wrong;
+    aEl.appendChild(wrong);
+  }
+  const answerText = document.createElement('span');
+  answerText.textContent = c.a;
+  aEl.appendChild(answerText);
+
+  cardEl.classList.toggle('flipped', isFlipped);
+  document.getElementById('flagFront').classList.toggle('flagged', flagged.has(c.id));
+  document.getElementById('flagBack').classList.toggle('flagged', flagged.has(c.id));
+
+  renderExplain(c);
+
+  count.textContent = `${pos+1} / ${order.length}`;
+  setProgress('studyProgressFill', pos+1, order.length);
+  prevBtn.disabled = order.length<=1;
+  nextBtn.disabled = order.length<=1;
+}
+
+function renderExplain(c){
+  const btn = document.getElementById('explainBtn');
+  const panel = document.getElementById('explainPanel');
+  panel.classList.remove('open');
+  btn.classList.remove('active');
+  const hasWhy = !!(c.why || c.sheet);
+  btn.style.display = hasWhy ? 'flex' : 'none';
+  panel.innerHTML = '';
+  if(!hasWhy) return;
+
+  const whyEl = document.createElement('div');
+  whyEl.className = 'explain-why';
+  whyEl.textContent = c.why || explanationFor(c);
+  panel.appendChild(whyEl);
+
+  if(c.sheet){
+    const sheetEl = document.createElement('div');
+    sheetEl.className = 'explain-sheet';
+    const refEl = document.createElement('div');
+    refEl.className = 'explain-sheet-ref';
+    refEl.textContent = 'Formula sheet — ' + c.sheet.ref;
+    sheetEl.appendChild(refEl);
+    const formulaEl = document.createElement('div');
+    formulaEl.className = 'explain-sheet-formula';
+    formulaEl.textContent = c.sheet.formula;
+    sheetEl.appendChild(formulaEl);
+    if(c.sheet.note){
+      const noteEl = document.createElement('div');
+      noteEl.className = 'explain-sheet-note';
+      noteEl.textContent = c.sheet.note;
+      sheetEl.appendChild(noteEl);
+    }
+    panel.appendChild(sheetEl);
+  }
+}
+
+document.getElementById('explainBtn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  const panel = document.getElementById('explainPanel');
+  const btn = document.getElementById('explainBtn');
+  panel.classList.toggle('open');
+  btn.classList.toggle('active');
+});
+
+document.getElementById('card').addEventListener('click', ()=>{
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+});
+
+function toggleFlag(e){
+  e.stopPropagation();
+  const id = order[pos];
+  toggleFlagId(id);
+  render();
+}
+document.getElementById('flagFront').addEventListener('click', toggleFlag);
+document.getElementById('flagBack').addEventListener('click', toggleFlag);
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  pushTransition('right', ()=>{
+    pos = (pos+1) % order.length;
+    isFlipped = false;
+    render();
+  });
+});
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  pushTransition('left', ()=>{
+    pos = (pos-1+order.length) % order.length;
+    isFlipped = false;
+    render();
+  });
+});
+document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+document.getElementById('flagFilter').addEventListener('change', (e)=>{
+  flagOnly = e.target.checked;
+  rebuildOrder(false);
+});
+
+document.addEventListener('keydown', (e)=>{
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const isTyping = tag==='input' || tag==='textarea' || (e.target && e.target.isContentEditable);
+  if(e.key==='/' && !isTyping){
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+    return;
+  }
+  if(isTyping) return;
+  if(e.key==='ArrowRight') document.getElementById('nextBtn').click();
+  if(e.key==='ArrowLeft') document.getElementById('prevBtn').click();
+  if(e.key===' '){ e.preventDefault(); document.getElementById('card').click(); }
+});
+
+// ---- Swipe navigation (mobile mode) ----
+(function(){
+  const swipeStage = document.getElementById('stage');
+  if(!swipeStage) return;
+  const SWIPE_THRESHOLD = 45;
+  const SWIPE_RESTRAINT = 65;
+  const SWIPE_MAX_TIME = 600;
+  let touchStartX = 0, touchStartY = 0, touchStartTime = 0, isSwipeGesture = false;
+
+  swipeStage.addEventListener('touchstart', (e)=>{
+    if(!document.body.classList.contains('layout-mobile')) return;
+    const t = e.changedTouches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchStartTime = Date.now();
+    isSwipeGesture = false;
+  }, {passive:true});
+
+  swipeStage.addEventListener('touchmove', (e)=>{
+    if(!document.body.classList.contains('layout-mobile')) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) isSwipeGesture = true;
+  }, {passive:true});
+
+  swipeStage.addEventListener('touchend', (e)=>{
+    if(!document.body.classList.contains('layout-mobile')) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+    if(isSwipeGesture && Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dy) <= SWIPE_RESTRAINT && dt <= SWIPE_MAX_TIME){
+      e.preventDefault();
+      if(dx < 0) document.getElementById('prevBtn').click();
+      else document.getElementById('nextBtn').click();
+    }
+    isSwipeGesture = false;
+  }, {passive:false});
+})();
+
+// ---- Quiz mode ----
+let mode = 'study';
+let quizPool = [];
+let quizPos = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+function isTF(card){
+  if(/^\[T\/F\]/i.test(card.q.trim())) return true;
+  return /^[TF]\s*[—-]/.test(card.a.trim());
+}
+
+function shuffled(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function makeOptions(card, pool){
+  if(isTF(card)){
+    const correct = card.a.trim()[0]==='T';
+    const exp = explanationFor(card);
+    return {opts:['True','False'], correctIdx: correct?0:1, explain:[exp, exp]};
+  }
+  if(card.d && card.d.length){
+    const all = [{t:card.a, correct:true}, ...card.d];
+    const mixed = shuffled(all);
+    const correctIdx = mixed.findIndex(x=>x.correct);
+    const opts = mixed.map(x=>x.t);
+    const explain = mixed.map(x=> x.correct ? (card.why || explanationFor(card)) : x.w);
+    return {opts, correctIdx, explain};
+  }
+  const distractPool = pool.filter(c=>c.id!==card.id && !isTF(c));
+  const picks = shuffled(distractPool).slice(0,3);
+  const all = [{t:card.a, correct:true}, ...picks.map(c=>({t:c.a, correct:false}))];
+  const mixed = shuffled(all);
+  const correctIdx = mixed.findIndex(x=>x.correct);
+  const opts = mixed.map(x=>x.t);
+  const explain = mixed.map(x=> x.correct ? explanationFor(card) : 'That\'s the answer to a different question — worth reviewing separately.');
+  return {opts, correctIdx, explain};
+}
+
+function explanationFor(card){
+  if(isTF(card)){
+    const parts = card.a.split(/[—-]/);
+    return parts.length>1 ? parts.slice(1).join('—').trim() : card.a;
+  }
+  return card.a;
+}
+
+function startQuiz(){
+  const pool = currentPool();
+  quizPool = shuffled(pool);
+  quizPos = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  renderQuiz();
+}
+
+function renderQuiz(){
+  const body = document.getElementById('quizBody');
+  const progress = document.getElementById('quizProgress');
+  const controls = document.getElementById('quizControls');
+
+  if(quizPool.length===0){
+    progress.textContent = '';
+    setProgress('quizProgressFill', 0, 0);
+    body.innerHTML = '<div class="empty">No cards match this category yet.</div>';
+    controls.style.display = 'none';
+    return;
+  }
+  if(quizPos >= quizPool.length){
+    progress.textContent = '';
+    setProgress('quizProgressFill', quizPool.length, quizPool.length);
+    body.innerHTML = `<div class="quiz-card quiz-summary anim-in">
+      <div>Quiz complete</div>
+      <button class="ctrl-btn" id="quizRestartBtn">Restart quiz</button>
+    </div>`;
+    document.getElementById('quizRestartBtn').onclick = startQuiz;
+    controls.style.display = 'none';
+    return;
+  }
+
+  const card = quizPool[quizPos];
+  const catLabel = CATS.find(x=>x.id===card.cat).label;
+  const sourceCards = CARDS.filter(matchesSource);
+  const {opts, correctIdx, explain} = makeOptions(card, currentPool().length>=4 ? currentPool() : sourceCards);
+  quizAnswered = false;
+
+  progress.textContent = `${quizPos+1} / ${quizPool.length}  ·  ${catLabel}`;
+  setProgress('quizProgressFill', quizPos+1, quizPool.length);
+  body.innerHTML = `<div class="quiz-card anim-in">
+      <div class="quiz-top">
+        <span class="tag"></span>
+        <button class="flag-btn" id="quizFlagBtn" title="Flag this question">${FLAG_SVG}</button>
+      </div>
+      <div class="quiz-q"></div>
+      <div id="quizOpts"></div>
+      <div id="quizFeedback"></div>
+    </div>`;
+  body.querySelector('.quiz-q').textContent = card.q;
+  body.querySelector('.tag').textContent = catLabel;
+  const quizFlagBtn = document.getElementById('quizFlagBtn');
+  quizFlagBtn.classList.toggle('flagged', flagged.has(card.id));
+  quizFlagBtn.onclick = (e) => {
+    e.stopPropagation();
+    toggleFlagId(card.id);
+    quizFlagBtn.classList.toggle('flagged', flagged.has(card.id));
+  };
+
+  const optsEl = document.getElementById('quizOpts');
+  opts.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.textContent = text;
+    b.onclick = () => answerQuiz(i, correctIdx, card, opts, explain);
+    optsEl.appendChild(b);
+  });
+  controls.style.display = 'flex';
+  document.getElementById('quizPrevBtn').disabled = quizPos<=0;
+}
+
+function answerQuiz(i, correctIdx, card, opts, explain){
+  if(quizAnswered) return;
+  quizAnswered = true;
+  const btns = document.querySelectorAll('#quizOpts .opt-btn');
+  btns.forEach(b=>b.disabled = true);
+  btns[correctIdx].classList.add('correct');
+  const fb = document.getElementById('quizFeedback');
+  if(i===correctIdx){
+    quizScore++;
+    fb.className = 'feedback ok';
+    fb.textContent = 'Correct — ' + explain[correctIdx];
+  } else {
+    btns[i].classList.add('wrong');
+    fb.className = 'feedback bad';
+    fb.textContent = explain[i]===explain[correctIdx] ? `Not quite — ${explain[i]}` : `Not quite — ${explain[i]} The correct answer is: ${opts[correctIdx]} — ${explain[correctIdx]}`;
+  }
+}
+
+document.getElementById('quizPrevBtn').addEventListener('click', ()=>{
+  quizPos = Math.max(0, quizPos-1);
+  quizAnswered = false;
+  renderQuiz();
+});
+document.getElementById('quizShuffleBtn').addEventListener('click', ()=>{
+  quizPool = shuffled(quizPool);
+  quizPos = 0;
+  quizAnswered = false;
+  renderQuiz();
+});
+document.getElementById('quizNextBtn').addEventListener('click', ()=>{
+  quizPos++;
+  renderQuiz();
+});
+
+const TITLES = {
+  study: ['Test 3 Flashcards', 'Click the card to flip. Flag anything you want to revisit.'],
+  quiz: ['Test 3 Multiple Choice Practice', 'Multiple choice and True/False questions'],
+  test: ['Test 3 Practice Exam', '8 random concept questions'],
+};
+function setTitle(m){
+  document.getElementById('pageTitle').textContent = TITLES[m][0];
+  document.getElementById('pageSub').textContent = TITLES[m][1];
+}
+
+function activateMode(m){
+  mode = m;
+  try{ localStorage.setItem('flashcards-mode', m); }catch(e){}
+  if(m === 'study' && activeCat === 'flagged') activeCat = 'all';
+  setActiveMode('mode' + m.charAt(0).toUpperCase() + m.slice(1));
+  setTitle(m);
+  document.getElementById('cats').style.display = (m==='test') ? 'none' : '';
+  document.getElementById('testCats').style.display = (m==='test') ? '' : 'none';
+  document.getElementById('studyView').style.display = (m==='study') ? '' : 'none';
+  document.getElementById('quizView').style.display = (m==='quiz') ? '' : 'none';
+  document.getElementById('testView').style.display = (m==='test') ? '' : 'none';
+  renderCats();
+  if(m==='study') rebuildOrder(false);
+  else if(m==='quiz') startQuiz();
+  else if(m==='test') startTest();
+}
+document.getElementById('modeStudy').addEventListener('click', ()=>activateMode('study'));
+document.getElementById('modeQuiz').addEventListener('click', ()=>activateMode('quiz'));
+document.getElementById('modeTest').addEventListener('click', ()=>activateMode('test'));
+function setActiveMode(id){
+  ['modeStudy','modeQuiz','modeTest'].forEach(m=>document.getElementById(m).classList.toggle('active', m===id));
+}
+
+let testQs = [];
+let testScore = 0;
+let testAnsweredCount = 0;
+let testCategory = 'practice';
+
+// Picks `targetCount` items from pool: all flagged items first (even if that's
+// more than targetCount), topped up with random unflagged ones if short.
+function pickTestSet(pool, targetCount){
+  const flaggedItems = shuffled(pool.filter(c=>flagged.has(c.id)));
+  if(testCategory !== 'flagged') return shuffled(pool).slice(0, targetCount);
+  if(flaggedItems.length >= targetCount) return flaggedItems;
+  const nonFlagged = shuffled(pool.filter(c=>!flagged.has(c.id)));
+  const fill = nonFlagged.slice(0, targetCount - flaggedItems.length);
+  return shuffled([...flaggedItems, ...fill]);
+}
+
+document.getElementById('testPractice').addEventListener('click', ()=>{
+  testCategory = 'practice';
+  renderTestCats();
+  startTest();
+});
+document.getElementById('testFlagged').addEventListener('click', ()=>{
+  testCategory = 'flagged';
+  renderTestCats();
+  startTest();
+});
+function renderTestCats(){
+  document.getElementById('testPractice').classList.toggle('active', testCategory==='practice');
+  document.getElementById('testFlagged').classList.toggle('active', testCategory==='flagged');
+}
+
+function startTest(){
+  testQs = pickTestSet(CARDS.filter(matchesSource), 8);
+  testScore = 0;
+  testAnsweredCount = 0;
+  renderTest();
+}
+
+function updateTestProgress(){
+  document.getElementById('testProgress').textContent = `Multiple choice: ${testAnsweredCount} / ${testQs.length} answered`;
+  setProgress('testProgressFill', testAnsweredCount, testQs.length);
+}
+
+function renderTest(){
+  updateTestProgress();
+  const body = document.getElementById('testBody');
+  body.innerHTML = '';
+
+  const testSourceCards = CARDS.filter(matchesSource);
+  testQs.forEach((card, qi) => {
+    const {opts, correctIdx, explain} = makeOptions(card, testSourceCards);
+    const catLabel = CATS.find(x=>x.id===card.cat).label;
+    const wrap = document.createElement('div');
+    wrap.className = 'quiz-card anim-in';
+    wrap.innerHTML = `<div class="quiz-top">
+        <span class="tag"></span>
+        <button class="flag-btn test-flag-btn" title="Flag this question">${FLAG_SVG}</button>
+      </div>
+      <div class="quiz-q"></div><div class="test-opts"></div><div class="test-fb"></div>`;
+    wrap.querySelector('.quiz-q').textContent = `${qi+1}. ${card.q}`;
+    wrap.querySelector('.tag').textContent = catLabel;
+    const testFlagBtn = wrap.querySelector('.test-flag-btn');
+    testFlagBtn.classList.toggle('flagged', flagged.has(card.id));
+    testFlagBtn.onclick = (e) => {
+      e.stopPropagation();
+      toggleFlagId(card.id);
+      testFlagBtn.classList.toggle('flagged', flagged.has(card.id));
+    };
+    const optsEl = wrap.querySelector('.test-opts');
+    opts.forEach((text,i)=>{
+      const b = document.createElement('button');
+      b.className = 'opt-btn';
+      b.textContent = text;
+      b.onclick = () => {
+        const btns = optsEl.querySelectorAll('.opt-btn');
+        btns.forEach(x=>x.disabled=true);
+        btns[correctIdx].classList.add('correct');
+        const fb = wrap.querySelector('.test-fb');
+        if(i===correctIdx){
+          testScore++;
+          fb.className='feedback ok';
+          fb.textContent = 'Correct — ' + explain[correctIdx];
+        } else {
+          btns[i].classList.add('wrong');
+          fb.className='feedback bad';
+          fb.textContent = explain[i]===explain[correctIdx] ? `Not quite — ${explain[i]}` : `Not quite — ${explain[i]} The correct answer is: ${opts[correctIdx]} — ${explain[correctIdx]}`;
+        }
+        testAnsweredCount++;
+        updateTestProgress();
+      };
+      optsEl.appendChild(b);
+    });
+    body.appendChild(wrap);
+  });
+
+  const restart = document.createElement('button');
+  restart.className = 'ctrl-btn';
+  restart.textContent = 'Restart test';
+  restart.style.marginTop = '6px';
+  restart.onclick = startTest;
+  body.appendChild(restart);
+}
+
+// ---- Source-mode tabs (PDF Concept Mode / SI Concept Mode / Mix Mode) ----
+const SOURCE_DESCRIPTIONS = {
+  pdf: 'Pulls questions from the general PDF uploaded to the discord.',
+  si: 'Pulls questions only from the PDF someone posted from the SI review session.',
+  mix: 'Pulls questions from both the course PDF and the SI session PDF.',
+};
+const sourceButtons = document.querySelectorAll('.source-btn');
+function applySourceMode(src, refresh){
+  sourceMode = src;
+  document.body.setAttribute('data-mode', src);
+  sourceButtons.forEach(b => b.classList.toggle('active', b.dataset.src === src));
+  document.getElementById('sourceDesc').textContent = SOURCE_DESCRIPTIONS[src];
+  try{ localStorage.setItem('flashcards-source', src); }catch(e){}
+  if(refresh){
+    if(mode==='quiz') startQuiz();
+    else if(mode==='test') startTest();
+    else rebuildOrder(false);
+  }
+}
+sourceButtons.forEach(b=>{
+  b.addEventListener('click', ()=> applySourceMode(b.dataset.src, true));
+});
+let savedSource = null;
+try{ savedSource = localStorage.getItem('flashcards-source'); }catch(e){}
+applySourceMode((savedSource==='si'||savedSource==='mix') ? savedSource : 'pdf', false);
+
+let savedMode = null;
+try{ savedMode = localStorage.getItem('flashcards-mode'); }catch(e){}
+activateMode((savedMode==='quiz'||savedMode==='test') ? savedMode : 'study');
+
+// ---- Theme toggle ----
+const themeToggle = document.getElementById('themeToggle');
+function applyTheme(dark){
+  document.body.classList.toggle('dark', dark);
+  try{ localStorage.setItem('flashcards-theme', dark ? 'dark' : 'light'); }catch(e){}
+}
+let savedTheme = null;
+try{ savedTheme = localStorage.getItem('flashcards-theme'); }catch(e){}
+applyTheme(savedTheme === 'dark');
+themeToggle.addEventListener('click', ()=>{
+  applyTheme(!document.body.classList.contains('dark'));
+});
+
+// ---- Layout toggle (desktop / mobile) ----
+const layoutButtons = document.querySelectorAll('.layout-btn');
+function applyLayout(mode){
+  document.body.classList.toggle('layout-mobile', mode === 'mobile');
+  layoutButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  try{ localStorage.setItem('flashcards-layout', mode); }catch(e){}
+}
+let savedLayout = null;
+try{ savedLayout = localStorage.getItem('flashcards-layout'); }catch(e){}
+const initialLayout = savedLayout || (window.matchMedia('(max-width:480px)').matches ? 'mobile' : 'desktop');
+applyLayout(initialLayout);
+layoutButtons.forEach(b=>{
+  b.addEventListener('click', ()=> applyLayout(b.dataset.mode));
+});
+
+// ---- Start / disclaimer gate ----
+document.getElementById('gateConfirmBtn').addEventListener('click', ()=>{
+  document.body.classList.remove('gate-active');
+  const gate = document.getElementById('gateOverlay');
+  if(gate) gate.remove();
+});
+
+// ---- Question search ----
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+const searchWidget = document.getElementById('searchWidget');
+
+function renderSearchResults(){
+  const term = searchInput.value.trim().toLowerCase();
+  searchResults.innerHTML = '';
+  if(term.length === 0){
+    searchResults.classList.remove('open');
+    return;
+  }
+  const matches = CARDS.filter(c => c.q.toLowerCase().includes(term));
+  searchResults.classList.add('open');
+  if(matches.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'search-empty';
+    empty.textContent = 'No matching questions found.';
+    searchResults.appendChild(empty);
+    return;
+  }
+  matches.forEach(c=>{
+    const catObj = CATS.find(x=>x.id===c.cat);
+    const catLabel = catObj ? catObj.label : c.cat;
+    const item = document.createElement('div');
+    item.className = 'search-result';
+    item.innerHTML = `<span class="search-result-tag"></span>
+      <div class="search-result-q"></div>
+      <div class="flagged-item-actions">
+        <button class="search-reveal-btn" type="button">Show answer</button>
+        <button class="flag-btn search-flag-icon" type="button" title="Flag this card">${FLAG_SVG}</button>
+      </div>
+      <div class="search-result-a"></div>`;
+    item.querySelector('.search-result-tag').textContent = catLabel;
+    item.querySelector('.search-result-q').textContent = c.q;
+    item.querySelector('.search-result-a').textContent = c.a;
+    const aEl = item.querySelector('.search-result-a');
+    const btn = item.querySelector('.search-reveal-btn');
+    btn.addEventListener('click', ()=>{
+      const isShown = aEl.classList.toggle('shown');
+      btn.textContent = isShown ? 'Hide answer' : 'Show answer';
+    });
+    const flagBtn = item.querySelector('.search-flag-icon');
+    const syncFlagBtn = ()=>{
+      flagBtn.classList.toggle('flagged', flagged.has(c.id));
+    };
+    syncFlagBtn();
+    flagBtn.addEventListener('click', ()=>{
+      toggleFlagId(c.id);
+      syncFlagBtn();
+      refreshCurrentView();
+    });
+    searchResults.appendChild(item);
+  });
+}
+searchInput.addEventListener('input', renderSearchResults);
+searchInput.addEventListener('focus', ()=>{
+  if(searchInput.value.trim().length>0) searchResults.classList.add('open');
+});
+document.addEventListener('click', (e)=>{
+  if(!searchWidget.contains(e.target)) searchResults.classList.remove('open');
+});
+
+// ---- Refresh helper (used by reset flags / unflag-from-modal) ----
+function refreshCurrentView(){
+  if(mode === 'study') rebuildOrder(false);
+  else if(mode === 'quiz') startQuiz();
+  else if(mode === 'test') startTest();
+}
+
+// ---- Reset flags ----
+document.getElementById('resetFlagsBtn').addEventListener('click', ()=>{
+  if(flagged.size === 0) return;
+  const ok = confirm(`Clear all ${flagged.size} flagged card${flagged.size===1?'':'s'}? This can't be undone.`);
+  if(!ok) return;
+  flagged.clear();
+  saveFlagged();
+  updateFlaggedBadge();
+  if(activeCat === 'flagged') activeCat = 'all';
+  if(typeof testCategory !== 'undefined' && testCategory === 'flagged'){
+    testCategory = 'practice';
+    renderTestCats();
+  }
+  renderCats();
+  refreshCurrentView();
+  renderFlaggedModal();
+});
+
+// ---- View all flagged ----
+const flaggedModalOverlay = document.getElementById('flaggedModalOverlay');
+const flaggedModalBody = document.getElementById('flaggedModalBody');
+
+function renderFlaggedModal(){
+  flaggedModalBody.innerHTML = '';
+  const items = CARDS.filter(c => flagged.has(c.id));
+  const footer = document.getElementById('modalFooter');
+  if(footer) footer.style.display = items.length === 0 ? 'none' : 'flex';
+  if(items.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'search-empty';
+    empty.textContent = 'No flagged cards yet.';
+    flaggedModalBody.appendChild(empty);
+    return;
+  }
+  items.forEach(c=>{
+    const catObj = CATS.find(x=>x.id===c.cat);
+    const catLabel = catObj ? catObj.label : c.cat;
+    const srcLabel = (c.src === 'si') ? 'SI' : 'PDF';
+    const item = document.createElement('div');
+    item.className = 'search-result';
+    item.innerHTML = `<span class="search-result-tag"></span>
+      <div class="search-result-q"></div>
+      <div class="flagged-item-actions">
+        <button class="search-reveal-btn" type="button">Show answer</button>
+        <button class="search-reveal-btn unflag-btn" type="button">Remove flag</button>
+      </div>
+      <div class="search-result-a"></div>`;
+    item.querySelector('.search-result-tag').textContent = `${catLabel} · ${srcLabel}`;
+    item.querySelector('.search-result-q').textContent = c.q;
+    item.querySelector('.search-result-a').textContent = c.a;
+    const aEl = item.querySelector('.search-result-a');
+    const revealBtn = item.querySelector('.search-reveal-btn');
+    revealBtn.addEventListener('click', ()=>{
+      const isShown = aEl.classList.toggle('shown');
+      revealBtn.textContent = isShown ? 'Hide answer' : 'Show answer';
+    });
+    const unflagBtn = item.querySelector('.unflag-btn');
+    unflagBtn.addEventListener('click', ()=>{
+      toggleFlagId(c.id);
+      refreshCurrentView();
+      renderFlaggedModal();
+    });
+    flaggedModalBody.appendChild(item);
+  });
+}
+
+document.getElementById('viewFlaggedBtn').addEventListener('click', ()=>{
+  renderFlaggedModal();
+  flaggedModalOverlay.classList.add('open');
+});
+document.getElementById('flaggedModalClose').addEventListener('click', ()=>{
+  flaggedModalOverlay.classList.remove('open');
+});
+flaggedModalOverlay.addEventListener('click', (e)=>{
+  if(e.target === flaggedModalOverlay) flaggedModalOverlay.classList.remove('open');
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape') flaggedModalOverlay.classList.remove('open');
+});
+</script>
+</body>
+</html>
